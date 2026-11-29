@@ -100,7 +100,7 @@ export function getDownloaderConfig(env = process.env) {
   const ffprobePath = (env.FFPROBE_PATH || '').trim() || null;
   const denoPath = (env.DENO_PATH || '').trim() || null;
   const tempBaseDir = resolveTempBaseDir(env.DOWNLOAD_TEMP_DIR);
-  const autoDownloadEnabled = String(env.AUTO_DOWNLOAD_ENABLED ?? 'true').trim().toLowerCase() !== 'false';
+  const autoDownloadEnabled = String(env.AUTO_DOWNLOAD_ENABLED ?? 'false').trim().toLowerCase() === 'true';
   const autoInstallYtDlp = String(env.YTDLP_AUTO_DOWNLOAD ?? 'true').trim().toLowerCase() !== 'false';
 
   return {

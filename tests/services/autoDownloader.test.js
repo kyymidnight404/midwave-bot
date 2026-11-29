@@ -150,7 +150,9 @@ describe('AutoDownloader — yt-dlp Integration & Discord Handling', () => {
     }
   });
 
-  it('ignores bot messages, prefix commands, and disabled AUTO_DOWNLOAD_ENABLED', async () => {
+  it('ignores bot messages, prefix commands, and disabled AUTO_DOWNLOAD_ENABLED (including default)', async () => {
+    assert.equal(getDownloaderConfig({}).autoDownloadEnabled, false);
+
     const handler = new AutoDownloaderHandler({
       cooldowns: new CooldownManager(0),
       getConfig: () => getDownloaderConfig({ AUTO_DOWNLOAD_ENABLED: 'false' }),
@@ -177,7 +179,7 @@ describe('AutoDownloader — yt-dlp Integration & Discord Handling', () => {
   it('sends typing indicator, attaches downloaded carousel files with compact plain text, and suppresses original embeds', async () => {
     const handler = new AutoDownloaderHandler({
       cooldowns: new CooldownManager(1_000),
-      getConfig: () => getDownloaderConfig({}),
+      getConfig: () => getDownloaderConfig({ AUTO_DOWNLOAD_ENABLED: 'true' }),
       downloadFn: async () => ({
         mode: 'attachments',
         platform: 'instagram',
@@ -216,7 +218,7 @@ describe('AutoDownloader — yt-dlp Integration & Discord Handling', () => {
   it('sends TikTok auto-download video attachment with compact plain text and handles missing metadata gracefully', async () => {
     const handler = new AutoDownloaderHandler({
       cooldowns: new CooldownManager(0),
-      getConfig: () => getDownloaderConfig({}),
+      getConfig: () => getDownloaderConfig({ AUTO_DOWNLOAD_ENABLED: 'true' }),
       downloadFn: async () => ({
         mode: 'attachments',
         platform: 'tiktok',
@@ -248,7 +250,7 @@ describe('AutoDownloader — yt-dlp Integration & Discord Handling', () => {
   it('informs user cleanly in compact plain text when file exceeds Discord limit instead of posting external links', async () => {
     const handler = new AutoDownloaderHandler({
       cooldowns: new CooldownManager(1_000),
-      getConfig: () => getDownloaderConfig({}),
+      getConfig: () => getDownloaderConfig({ AUTO_DOWNLOAD_ENABLED: 'true' }),
       logger: { error() {} },
       downloadFn: async () => {
         throw new DownloaderError(
