@@ -30,8 +30,11 @@
     "@napi-rs/canvas": "^1.1.1",
     "@prisma/client": "^6.19.3",
     "@resvg/resvg-js": "^2.6.2",
+    "axios": "^1.21.1",
+    "cheerio": "^1.2.0",
     "dejavu-fonts-ttf": "^2.37.3",
-    "discord.js": "^14.28.1"
+    "discord.js": "^14.28.1",
+    "sharp": "^0.35.6"
   },
   "allowScripts": {
     "@google/genai@2.32.0": true,
