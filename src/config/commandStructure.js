@@ -11,6 +11,7 @@ import { BRAT_MAX_LENGTH } from '../utils/bratGenerator.js';
 import { MATH_MAX_LENGTH } from '../utils/mathEvaluator.js';
 import { QC_MAX_LENGTH } from '../utils/qcGenerator.js';
 import { AFK_MAX_REASON_LENGTH, WEATHER_MAX_LOCATION_LENGTH } from '../utils/constants.js';
+import { FRAMES } from './frames.js';
 
 /**
  * Centralized Discord Application Command configuration for Midwave.
@@ -146,6 +147,36 @@ export const commandStructure = {
           type: 'string',
           required: false,
           maxLength: AFK_MAX_REASON_LENGTH,
+        },
+      ],
+    },
+    {
+      name: 'twibbon',
+      description: 'Pasang foto kamu ke frame twibbon lokal Midwave',
+      enabled: true,
+      type: 'standalone',
+      handler: 'twibbon',
+      help: {
+        category: 'media_utilities',
+        usage: 'twibbon frame:<pilihan> foto:<gambar>',
+        description: 'Pasang foto kamu ke frame twibbon lokal Midwave',
+      },
+      options: [
+        {
+          name: 'frame',
+          description: 'Pilih template frame twibbon',
+          type: 'string',
+          required: true,
+          choices: Object.entries(FRAMES).map(([value, frame]) => ({
+            name: frame.name,
+            value,
+          })),
+        },
+        {
+          name: 'foto',
+          description: 'Foto kamu (JPG/PNG/WEBP)',
+          type: 'attachment',
+          required: true,
         },
       ],
     },

@@ -8,6 +8,7 @@ import knowledgeCommand from '../commands/knowledge.js';
 import { execute as executeAutorole } from '../commands/autorole.js';
 import { execute as executeMath } from '../commands/math.js';
 import { execute as executePing } from '../commands/ping.js';
+import { execute as executeTwibbon } from '../commands/twibbon.js';
 import { execute as executeWeather } from '../commands/weather.js';
 import { execute as executeBrat } from '../prefixCommands/brat.js';
 import { execute as executeDownload } from '../prefixCommands/download.js';
@@ -36,6 +37,7 @@ export function createDefaultHandlerRegistry() {
     math: executeMath,
     pin: executePin,
     ping: executePing,
+    twibbon: executeTwibbon,
     weather: executeWeather,
     'media.qc': executeQc,
     'media.brat': executeBrat,
