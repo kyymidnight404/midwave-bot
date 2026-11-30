@@ -9,9 +9,9 @@ export const FRAMES = Object.freeze({
     filePath: './assets/frames/mixue-crown.png',
     canvasSize: { width: 1080, height: 1080 },
     hole: {
-      x: 345,
+      x: 365,
       y: 215,
-      width: 425,
+      width: 440,
       height: 365,
     },
   },

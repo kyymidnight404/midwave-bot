@@ -55,7 +55,7 @@ describe('Local Slash Command /twibbon (@napi-rs/canvas)', () => {
     assert.ok(cfg);
     assert.equal(cfg.name, 'Mixue King Maskot');
     assert.deepEqual(cfg.canvasSize, { width: 1080, height: 1080 });
-    assert.deepEqual(cfg.hole, { x: 345, y: 215, width: 425, height: 365 });
+    assert.deepEqual(cfg.hole, { x: 365, y: 215, width: 440, height: 365 });
 
     const buf = await fs.readFile(path.resolve(process.cwd(), cfg.filePath));
     const img = await loadImage(buf);
