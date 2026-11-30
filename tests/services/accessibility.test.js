@@ -33,7 +33,7 @@ function createMockImageInteraction(textValue = 'Halo Midwave') {
 }
 
 describe('Embed & Interactive Accessibility', () => {
-  it('Brat, QC, and IGF image embeds use attachment:// URLs (never external http) and include alt-text description', async () => {
+  it('Brat, QC, and IGF send native image attachments with alt-text description and no embeds', async () => {
     const c = createCanvas(16, 16);
     const fakePng = c.toBuffer('image/png');
 
@@ -41,10 +41,8 @@ describe('Embed & Interactive Accessibility', () => {
     const bratInt = createMockImageInteraction('brat test');
     await executeBrat(bratInt, { renderBratPng: async () => fakePng });
     const bratEdit = bratInt.getEvents().find((e) => e.type === 'editReply').payload;
-    assert.equal(bratEdit.embeds.length, 1);
-    assert.match(bratEdit.embeds[0].data.image.url, /^attachment:\/\//);
-    assert.equal(bratEdit.embeds[0].data.image.url.startsWith('http'), false);
-    assert.match(bratEdit.embeds[0].data.image.description, /Brat card untuk/i);
+    assert.equal(bratEdit.embeds, undefined);
+    assert.equal(bratEdit.files.length, 1);
     assert.match(bratEdit.files[0].description, /Brat card untuk/i);
 
     // 2. QC
@@ -54,10 +52,8 @@ describe('Embed & Interactive Accessibility', () => {
       context: { renderQcPng: async () => fakePng },
     });
     const qcEdit = qcInt.getEvents().find((e) => e.type === 'editReply').payload;
-    assert.equal(qcEdit.embeds.length, 1);
-    assert.match(qcEdit.embeds[0].data.image.url, /^attachment:\/\//);
-    assert.equal(qcEdit.embeds[0].data.image.url.startsWith('http'), false);
-    assert.match(qcEdit.embeds[0].data.image.description, /QC card untuk/i);
+    assert.equal(qcEdit.embeds, undefined);
+    assert.equal(qcEdit.files.length, 1);
     assert.match(qcEdit.files[0].description, /QC card untuk/i);
 
     // 3. IGF
@@ -100,10 +96,8 @@ describe('Embed & Interactive Accessibility', () => {
       renderInstagramFrame: async () => fakePng,
     });
     const igfEdit = igfEvents.find((e) => e.type === 'editReply').payload;
-    assert.equal(igfEdit.embeds.length, 1);
-    assert.match(igfEdit.embeds[0].data.image.url, /^attachment:\/\//);
-    assert.equal(igfEdit.embeds[0].data.image.url.startsWith('http'), false);
-    assert.match(igfEdit.embeds[0].data.image.description, /Instagram post frame untuk IGFTester/);
+    assert.equal(igfEdit.embeds, undefined);
+    assert.equal(igfEdit.files.length, 1);
     assert.match(igfEdit.files[0].description, /Instagram post frame untuk IGFTester/);
   });
 

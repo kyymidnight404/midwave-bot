@@ -1,7 +1,6 @@
 import { AttachmentBuilder } from 'discord.js';
 import { getEmoji } from '../config/emojis.js';
 import { buildErrorEmbed } from '../utils/embeds.js';
-import { createEmbed } from '../utils/embedFactory.js';
 import {
   IGF_ATTACHMENT_NAME,
   IGF_MAX_AVATAR_BYTES,
@@ -135,12 +134,8 @@ export async function executeIgf(adapter, context = {}) {
       name: IGF_ATTACHMENT_NAME,
       description: altText,
     });
-    const embed = createEmbed({
-      type: 'MEDIA',
-      image: { url: `attachment://${IGF_ATTACHMENT_NAME}`, description: altText },
-    });
 
-    await adapter.editReply({ embeds: [embed], files: [file] });
+    await adapter.editReply({ files: [file] });
   } catch (error) {
     const msg =
       error instanceof Error && error.message
