@@ -19,6 +19,8 @@ const COMMAND_ALIASES = Object.freeze({
   brat: 'brat',
   download: 'download',
   dl: 'download',
+  twb: 'twb',
+  twibbon: 'twb',
   pin: 'pin',
   igf: 'igf',
   qc: 'qc',
@@ -405,6 +407,14 @@ export function parsePrefixInvocation(content, { prefix = '!', userId = null, ga
       };
     }
     return { commandName, subcommand: null, options: { text: rawRest } };
+  }
+
+  if (commandName === 'twb') {
+    return {
+      commandName,
+      subcommand: null,
+      options: { url: rawRest },
+    };
   }
 
   if (commandName === 'download') {

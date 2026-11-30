@@ -13,7 +13,13 @@ export const TWIBBON_TIMEOUT_MS = 15_000;
 export const TWIBBON_MAX_REDIRECTS = 5;
 export const TWIBBON_RESULT_FILENAME = 'twibbon-result.png';
 
-const TWIBBONIZE_PNG_REGEX = /https:\/\/assets\.twibbonize\.com\/[^"\\]+\.png/;
+const TWIBBONIZE_CDN_PNG_REGEX =
+  /https:\/\/(?:assets|cdn|media|images|storage)\.twibbonize\.com\/[^\s"'<>\\]+\.png(?:\?[^\s"'<>\\]*)?/gi;
+const TWIBBONIZE_ANY_PNG_REGEX =
+  /https:\/\/(?:[a-z0-9-]+\.)*twibbonize\.com\/[^\s"'<>\\]+\.png(?:\?[^\s"'<>\\]*)?/gi;
+const TWIBBONIZE_MANUAL_FALLBACK_MSG =
+  'Gagal mengambil frame PNG otomatis dari Twibbonize (halaman mungkin terproteksi Cloudflare atau tidak menyertakan link PNG langsung). ' +
+  'Silakan buka halaman Twibbonize di browser, klik kanan pada gambar frame -> "Copy Image Address", lalu gunakan link .png tersebut pada `!twb <link_png>`.';
 const ALLOWED_USER_CONTENT_TYPES = new Set([
   'image/jpeg',
   'image/jpg',
@@ -93,7 +99,13 @@ export async function safeAxiosRequest(rawUrl, options = {}) {
       httpsAgent: urlObj.protocol === 'https:' ? agent : undefined,
       headers: {
         'User-Agent': DEFAULT_USER_AGENT,
-        Accept: responseType === 'text' ? 'text/html,application/xhtml+xml' : 'image/png,image/*,*/*;q=0.8',
+        Accept:
+          responseType === 'text'
+            ? 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8'
+            : 'image/png,image/webp,image/*,*/*;q=0.8',
+        'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
+        Referer: isTwibbonizeHost(hostname) ? 'https://www.twibbonize.com/' : `${urlObj.origin}/`,
+        'Cache-Control': 'no-cache',
       },
       validateStatus: (status) => status >= 200 && status < 400,
     });
@@ -115,8 +127,36 @@ export async function safeAxiosRequest(rawUrl, options = {}) {
   throw new Error('Terlalu banyak redirect saat mengakses URL frame.');
 }
 
+function normalizeEscapedHtmlUrls(text) {
+  return String(text ?? '')
+    .replace(/\\u002[fF]/g, '/')
+    .replace(/\\\//g, '/')
+    .replace(/\\"/g, '"');
+}
+
+function pickBestTwibbonizePng(candidates) {
+  if (!Array.isArray(candidates) || candidates.length === 0) {
+    return null;
+  }
+  const unique = [...new Set(candidates)];
+  const preferred = unique.find((url) => !/\/(favicon|logo|avatar|icon)[^/]*\.png/i.test(url));
+  return preferred ?? unique[0];
+}
+
+function isCloudflareOrBlockPage(html) {
+  const lower = String(html ?? '').toLowerCase();
+  return (
+    lower.includes('cf-browser-verification') ||
+    lower.includes('cdn-cgi/challenge-platform') ||
+    lower.includes('just a moment...') ||
+    lower.includes('attention required! | cloudflare') ||
+    lower.includes('enable javascript and cookies to continue')
+  );
+}
+
 /**
- * Extracts the direct PNG frame URL from Twibbonize campaign HTML (`<script id="__NEXT_DATA__">`).
+ * Extracts the direct PNG frame URL from Twibbonize campaign HTML across
+ * `__NEXT_DATA__`, Next.js App Router (`self.__next_f`), meta tags (`og:image`), and raw HTML.
  *
  * @param {string} html
  * @returns {string}
@@ -127,18 +167,38 @@ export function extractTwibbonizePngFromHtml(html) {
   }
 
   const $ = cheerio.load(html);
-  const nextDataRaw = $('script#__NEXT_DATA__').html() || $('script#__NEXT_DATA__').text() || '';
-  if (!nextDataRaw) {
-    throw new Error('Data frame (__NEXT_DATA__) tidak ditemukan di halaman Twibbonize.');
+  const sources = [
+    $('script#__NEXT_DATA__').html() || $('script#__NEXT_DATA__').text() || '',
+    $('script')
+      .map((_, el) => $(el).html() || $(el).text() || '')
+      .get()
+      .join('\n'),
+    html,
+  ];
+
+  for (const rawSource of sources) {
+    if (!rawSource) continue;
+    const normalized = normalizeEscapedHtmlUrls(rawSource);
+    const cdnMatch = pickBestTwibbonizePng(normalized.match(TWIBBONIZE_CDN_PNG_REGEX));
+    if (cdnMatch) return cdnMatch;
+
+    const anyMatch = pickBestTwibbonizePng(normalized.match(TWIBBONIZE_ANY_PNG_REGEX));
+    if (anyMatch) return anyMatch;
   }
 
-  const normalized = nextDataRaw.replace(/\\\//g, '/');
-  const match = normalized.match(TWIBBONIZE_PNG_REGEX);
-  if (!match?.[0]) {
-    throw new Error('Link gambar frame PNG tidak ditemukan pada halaman Twibbonize tersebut.');
+  const metaImage =
+    $('meta[property="og:image"]').attr('content') ||
+    $('meta[name="twitter:image"]').attr('content') ||
+    '';
+  if (metaImage && /\.png(\?|$)/i.test(metaImage) && /^https:\/\//i.test(metaImage)) {
+    return metaImage.trim();
   }
 
-  return match[0];
+  if (isCloudflareOrBlockPage(html)) {
+    throw new Error(TWIBBONIZE_MANUAL_FALLBACK_MSG);
+  }
+
+  throw new Error(TWIBBONIZE_MANUAL_FALLBACK_MSG);
 }
 
 function assertPngContentType(headers) {
@@ -166,12 +226,21 @@ export async function resolveFrameUrl(rawUrl, options = {}) {
   let targetPngUrl = normalizedUrl;
 
   if (isTwibbonizeHost(hostname)) {
-    const pageRes = await safeAxiosRequest(normalizedUrl, {
-      method: 'GET',
-      responseType: 'text',
-      axiosInstance: options.axiosInstance,
-      lookupFn: options.lookupFn,
-    });
+    let pageRes;
+    try {
+      pageRes = await safeAxiosRequest(normalizedUrl, {
+        method: 'GET',
+        responseType: 'text',
+        axiosInstance: options.axiosInstance,
+        lookupFn: options.lookupFn,
+      });
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 403 || status === 429 || status === 503) {
+        throw new Error(TWIBBONIZE_MANUAL_FALLBACK_MSG);
+      }
+      throw err;
+    }
     targetPngUrl = extractTwibbonizePngFromHtml(pageRes.data);
     validateSafeTwibbonUrl(targetPngUrl);
   }
@@ -238,7 +307,7 @@ export async function fetchImageBuffer(url, options = {}) {
  */
 export function validateUserImageAttachment(attachment) {
   if (!attachment?.url) {
-    throw new Error('Lampirkan 1 foto (JPG/PNG/WEBP) bersama perintah `.twb <url_frame>`.');
+    throw new Error('Lampirkan 1 foto (JPG/PNG/WEBP) bersama perintah `!twb <url_frame>`.');
   }
 
   if (typeof attachment.size === 'number' && attachment.size > TWIBBON_MAX_BYTES) {

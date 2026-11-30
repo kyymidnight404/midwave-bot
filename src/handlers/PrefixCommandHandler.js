@@ -15,6 +15,7 @@ import rpsCenterCommand from '../commands/rps.js';
 import sayPrefixCommand, { SAY_COOLDOWN_MS } from '../prefixCommands/say.js';
 import serversPrefixCommand from '../prefixCommands/servers.js';
 import tttCenterCommand from '../commands/ttt.js';
+import twibbonPrefixCommand, { TWIBBON_COOLDOWN_MS } from '../prefixCommands/twibbon.js';
 import { AFK_COOLDOWN_MS } from '../services/afkService.js';
 import { DOWNLOAD_COOLDOWN_MS } from '../services/downloader.js';
 import { ANIME_COOLDOWN_MS } from '../services/animeService.js';
@@ -43,6 +44,7 @@ const PREFIX_EXECUTORS = new Map([
   [qcPrefixCommand.name, qcPrefixCommand],
   [sayPrefixCommand.name, sayPrefixCommand],
   [serversPrefixCommand.name, serversPrefixCommand],
+  [twibbonPrefixCommand.name, twibbonPrefixCommand],
   [feedbackPrefixCommand.name, feedbackPrefixCommand],
   [quizCenterCommand.name, quizCenterCommand],
   ['afk', { execute: DEFAULT_HANDLER_REGISTRY.afk }],
@@ -98,6 +100,7 @@ const COMMAND_COOLDOWNS = Object.freeze({
   pin: PIN_COOLDOWN_MS,
   ping: PING_COOLDOWN_MS,
   say: SAY_COOLDOWN_MS,
+  twb: TWIBBON_COOLDOWN_MS,
   weather: WEATHER_COOLDOWN_MS,
   ...Object.fromEntries(Object.keys(SOCIAL_INTERACTIONS).map((cmd) => [cmd, SOCIAL_COOLDOWN_MS])),
 });
@@ -109,6 +112,7 @@ const COMMANDS_REQUIRING_ATTACH_FILES = new Set([
   'igf',
   'qc',
   'menu',
+  'twb',
   GAME_TYPES.RPS,
   GAME_TYPES.COINFLIP,
   GAME_TYPES.TICTACTOE,
@@ -130,7 +134,7 @@ function requiresAttachFiles(commandName, subcommand, isGameCenterChallenge = fa
   if (isGameCenterChallenge) {
     return false;
   }
-  if (commandName === 'brat' || commandName === 'donate' || commandName === 'download' || commandName === 'igf' || commandName === 'qc' || commandName === 'menu') {
+  if (commandName === 'brat' || commandName === 'donate' || commandName === 'download' || commandName === 'igf' || commandName === 'qc' || commandName === 'menu' || commandName === 'twb') {
     return true;
   }
   if (COMMANDS_REQUIRING_ATTACH_FILES.has(commandName)) {
@@ -241,7 +245,7 @@ export class PrefixCommandHandler {
 
     const canEmbedLinks = Boolean(perms.has(PermissionFlagsBits.EmbedLinks));
     const canAttachFiles = Boolean(perms.has(PermissionFlagsBits.AttachFiles));
-    if (commandName !== 'say' && commandName !== 'afk' && !canEmbedLinks) {
+    if (commandName !== 'say' && commandName !== 'afk' && commandName !== 'twb' && !canEmbedLinks) {
       await this._safeReplyPlain(
         message,
         `Bot memerlukan izin **Embed Links** di channel ini untuk menjalankan \`${this.prefix}${commandName}\`.`,

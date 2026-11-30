@@ -55,7 +55,7 @@ function createMockMessage({
   };
 }
 
-describe('Auto-Twibbon (.twb) Feature', () => {
+describe('Auto-Twibbon (!twb) Feature', () => {
   it('blocks SSRF URLs targeting localhost, private IPs, and invalid protocols', () => {
     assert.throws(() => validateSafeTwibbonUrl('http://127.0.0.1/frame.png'));
     assert.throws(() => validateSafeTwibbonUrl('http://localhost:3000/frame.png'));
@@ -64,8 +64,8 @@ describe('Auto-Twibbon (.twb) Feature', () => {
     assert.throws(() => validateSafeTwibbonUrl('bukan-url'));
   });
 
-  it('extracts PNG URL from Twibbonize __NEXT_DATA__ HTML and rejects missing data', () => {
-    const html = `
+  it('extracts PNG URL from Twibbonize __NEXT_DATA__, App Router (__next_f), og:image, and shows instructive fallback on block/missing PNG', () => {
+    const nextDataHtml = `
       <!doctype html>
       <html>
         <head><title>Campaign</title></head>
@@ -76,29 +76,63 @@ describe('Auto-Twibbon (.twb) Feature', () => {
         </body>
       </html>
     `;
-    const extracted = extractTwibbonizePngFromHtml(html);
-    assert.equal(extracted, 'https://assets.twibbonize.com/frames/demo-123.png');
+    assert.equal(
+      extractTwibbonizePngFromHtml(nextDataHtml),
+      'https://assets.twibbonize.com/frames/demo-123.png',
+    );
+
+    const appRouterHtml = `
+      <!doctype html>
+      <html>
+        <body>
+          <script>self.__next_f.push([1,"5:[\\"$\\",\\"img\\",null,{\\"src\\":\\"https:\\u002F\\u002Fcdn.twibbonize.com\\u002Fframes\\u002Fapprouter-456.png\\"}]"])</script>
+        </body>
+      </html>
+    `;
+    assert.equal(
+      extractTwibbonizePngFromHtml(appRouterHtml),
+      'https://cdn.twibbonize.com/frames/approuter-456.png',
+    );
+
+    const ogImageHtml = `
+      <!doctype html>
+      <html>
+        <head><meta property="og:image" content="https://cdn.example.com/twibbon-og.png?v=1" /></head>
+        <body></body>
+      </html>
+    `;
+    assert.equal(
+      extractTwibbonizePngFromHtml(ogImageHtml),
+      'https://cdn.example.com/twibbon-og.png?v=1',
+    );
 
     assert.throws(
-      () => extractTwibbonizePngFromHtml('<html><body>No next data</body></html>'),
-      /__NEXT_DATA__/,
+      () => extractTwibbonizePngFromHtml('<html><title>Just a moment...</title><body>cf-browser-verification</body></html>'),
+      /Copy Image Address/,
     );
     assert.throws(
-      () => extractTwibbonizePngFromHtml('<script id="__NEXT_DATA__">{}</script>'),
-      /tidak ditemukan/,
+      () => extractTwibbonizePngFromHtml('<html><body>No png here</body></html>'),
+      /Copy Image Address/,
     );
   });
 
-  it('resolveFrameUrl supports direct PNG and Twibbonize campaign pages and verifies image/png content-type', async () => {
+  it('resolveFrameUrl supports direct PNG, App Router Twibbonize pages, browser headers, and verifies image/png content-type', async () => {
     const publicLookup = async () => [{ address: '93.184.216.34', family: 4 }];
+    let capturedHeaders = null;
     const mockAxios = {
       async request(config) {
         if (config.url === 'https://www.twibbonize.com/demo-camp' && config.method === 'GET') {
+          capturedHeaders = config.headers;
           return {
             status: 200,
             headers: { 'content-type': 'text/html; charset=utf-8' },
-            data: '<script id="__NEXT_DATA__">{"url":"https://assets.twibbonize.com/f/frame99.png"}</script>',
+            data: '<script>self.__next_f.push([1,"{\\"frame\\":\\"https://assets.twibbonize.com/f/frame99.png\\"}"])</script>',
           };
+        }
+        if (config.url === 'https://www.twibbonize.com/blocked-cf' && config.method === 'GET') {
+          const err = new Error('Forbidden');
+          err.response = { status: 403 };
+          throw err;
         }
         if (config.url === 'https://assets.twibbonize.com/f/frame99.png' && config.method === 'HEAD') {
           return {
@@ -130,6 +164,18 @@ describe('Auto-Twibbon (.twb) Feature', () => {
       lookupFn: publicLookup,
     });
     assert.equal(resolvedTwb, 'https://assets.twibbonize.com/f/frame99.png');
+    assert.equal(capturedHeaders?.Referer, 'https://www.twibbonize.com/');
+    assert.ok(capturedHeaders?.['Accept-Language']);
+    assert.ok(capturedHeaders?.['User-Agent']);
+
+    await assert.rejects(
+      () =>
+        resolveFrameUrl('https://www.twibbonize.com/blocked-cf', {
+          axiosInstance: mockAxios,
+          lookupFn: publicLookup,
+        }),
+      /Copy Image Address/,
+    );
 
     await assert.rejects(
       () =>
@@ -201,7 +247,7 @@ describe('Auto-Twibbon (.twb) Feature', () => {
     assert.equal(resultMeta.height, 120);
   });
 
-  it('handles .twb in messageCreate: validates input, sends status message, edits with twibbon-result.png, and handles errors safely', async () => {
+  it('handles !twb in messageCreate via PrefixCommandHandler: validates input, sends status message, edits with twibbon-result.png, and handles errors safely', async () => {
     const app = await createBotApp({
       skipTempCleanup: true,
       cooldowns: new CooldownManager(0),
@@ -209,18 +255,23 @@ describe('Auto-Twibbon (.twb) Feature', () => {
 
     try {
       // 1. Missing URL
-      const noUrlMsg = createMockMessage({ content: '.twb' });
+      const noUrlMsg = createMockMessage({ content: '!twb' });
       await messageCreateEvent.execute(noUrlMsg, app.context);
       assert.equal(noUrlMsg.getEvents().length, 1);
       assert.match(noUrlMsg.getEvents()[0].payload.content, /Masukkan URL frame twibbon/);
 
       // 2. Missing attachment
-      const noAttMsg = createMockMessage({ content: '.twb https://example.com/frame.png' });
+      const noAttMsg = createMockMessage({ content: '!twb https://example.com/frame.png' });
       await messageCreateEvent.execute(noAttMsg, app.context);
       assert.equal(noAttMsg.getEvents().length, 1);
       assert.match(noAttMsg.getEvents()[0].payload.content, /lupa melampirkan foto/);
 
-      // 3. Successful flow via mocked twibbon dependencies
+      // 3. Dot prefix (.twb) must NOT trigger !twb
+      const dotMsg = createMockMessage({ content: '.twb https://example.com/frame.png' });
+      await messageCreateEvent.execute(dotMsg, app.context);
+      assert.equal(dotMsg.getEvents().length, 0);
+
+      // 4. Successful flow via mocked twibbon dependencies
       const frameBuffer = await sharp({
         create: { width: 64, height: 64, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
       })
@@ -239,7 +290,7 @@ describe('Auto-Twibbon (.twb) Feature', () => {
       };
 
       const okMsg = createMockMessage({
-        content: '.twb https://www.twibbonize.com/demo-camp',
+        content: '!twb https://www.twibbonize.com/demo-camp',
         attachments: [
           {
             url: 'https://cdn.discordapp.com/attachments/1/2/photo.jpg',
@@ -259,7 +310,7 @@ describe('Auto-Twibbon (.twb) Feature', () => {
       assert.equal(okEvents[1].payload.files.length, 1);
       assert.equal(okEvents[1].payload.files[0].name, TWIBBON_RESULT_FILENAME);
 
-      // 4. Processing error (e.g., dead link / non-PNG) edits status message cleanly
+      // 5. Processing error (e.g., dead link / non-PNG) edits status message cleanly
       app.context.twibbon = {
         resolveFrameUrl: async () => {
           throw new Error('URL frame harus bertipe image/png (diterima: text/html).');
@@ -269,7 +320,7 @@ describe('Auto-Twibbon (.twb) Feature', () => {
       };
 
       const errMsg = createMockMessage({
-        content: '.twb https://example.com/dead.html',
+        content: '!twb https://example.com/dead.html',
         userId: 'twb-user-2',
         attachments: [
           {

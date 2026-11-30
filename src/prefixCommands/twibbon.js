@@ -1,6 +1,6 @@
 import { AttachmentBuilder } from 'discord.js';
-import { resolveCanonicalCooldownKey } from '../utils/cooldown.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
+import { resolvePrefix } from '../utils/prefixParser.js';
 import {
   TWIBBON_RESULT_FILENAME,
   composeTwibbon,
@@ -11,7 +11,6 @@ import {
 } from '../utils/twibbon.js';
 
 export const TWIBBON_COOLDOWN_MS = 5_000;
-const DOT_TWB_REGEX = /^\.twb(?:\s+([\s\S]*))?$/i;
 
 function toAttachmentArray(attachments) {
   if (!attachments) return [];
@@ -49,26 +48,7 @@ async function sendReplySafe(message, payload) {
 }
 
 /**
- * Parses a `.twb <url_frame>` message. Returns `{ matched: false }` when not `.twb`.
- *
- * @param {string} content
- * @returns {{ matched: boolean, rawUrl: string }}
- */
-export function parseDotTwibbonMessage(content) {
-  if (typeof content !== 'string') {
-    return { matched: false, rawUrl: '' };
-  }
-  const trimmed = content.trim();
-  const match = trimmed.match(DOT_TWB_REGEX);
-  if (!match) {
-    return { matched: false, rawUrl: '' };
-  }
-  const rawArg = (match[1] ?? '').trim().split(/\s+/)[0] ?? '';
-  return { matched: true, rawUrl: rawArg };
-}
-
-/**
- * Executes the auto-twibbon workflow for `.twb <url_frame>` or `!twb <url_frame>`.
+ * Executes the auto-twibbon workflow for `!twb <url_frame>`.
  *
  * @param {import('discord.js').Message} message
  * @param {string} rawUrl
@@ -77,6 +57,7 @@ export function parseDotTwibbonMessage(content) {
  */
 export async function processTwibbonCommand(message, rawUrl, context = {}) {
   const logger = context.logger ?? console;
+  const prefix = resolvePrefix(context.prefix);
   const twibbonDeps = {
     resolveFrameUrl: context.twibbon?.resolveFrameUrl ?? resolveFrameUrl,
     fetchImageBuffer: context.twibbon?.fetchImageBuffer ?? fetchImageBuffer,
@@ -85,7 +66,7 @@ export async function processTwibbonCommand(message, rawUrl, context = {}) {
 
   if (!rawUrl || !rawUrl.trim()) {
     await sendReplySafe(message, {
-      content: '❌ Masukkan URL frame twibbon. Format: `.twb <url_frame>` sambil melampirkan 1 foto (JPG/PNG/WEBP).',
+      content: `❌ Masukkan URL frame twibbon. Format: \`${prefix}twb <url_frame>\` sambil melampirkan 1 foto (JPG/PNG/WEBP).`,
     });
     return true;
   }
@@ -102,13 +83,13 @@ export async function processTwibbonCommand(message, rawUrl, context = {}) {
   const attachments = toAttachmentArray(message?.attachments);
   if (attachments.length === 0) {
     await sendReplySafe(message, {
-      content: '❌ Kamu lupa melampirkan foto! Kirim `.twb <url_frame>` disertai 1 file gambar (JPG/PNG/WEBP).',
+      content: `❌ Kamu lupa melampirkan foto! Kirim \`${prefix}twb <url_frame>\` disertai 1 file gambar (JPG/PNG/WEBP).`,
     });
     return true;
   }
   if (attachments.length > 1) {
     await sendReplySafe(message, {
-      content: '❌ Lampirkan hanya **1 foto** (JPG/PNG/WEBP) bersama perintah `.twb <url_frame>`.',
+      content: `❌ Lampirkan hanya **1 foto** (JPG/PNG/WEBP) bersama perintah \`${prefix}twb <url_frame>\`.`,
     });
     return true;
   }
@@ -120,18 +101,6 @@ export async function processTwibbonCommand(message, rawUrl, context = {}) {
       content: formatTwibbonFailureMessage(error),
     });
     return true;
-  }
-
-  if (context.cooldowns && message?.author?.id) {
-    const key = `${message.author.id}:${resolveCanonicalCooldownKey('twb')}`;
-    const cd = context.cooldowns.tryAcquire(key, TWIBBON_COOLDOWN_MS);
-    if (!cd.allowed) {
-      const waitSeconds = Math.max(1, Math.ceil((cd.retryAfterMs ?? TWIBBON_COOLDOWN_MS) / 1000));
-      await sendReplySafe(message, {
-        content: `⏳ Tunggu ${waitSeconds} detik sebelum menggunakan \`.twb\` lagi.`,
-      });
-      return true;
-    }
   }
 
   const statusMessage = await sendReplySafe(message, {
@@ -180,34 +149,14 @@ export async function processTwibbonCommand(message, rawUrl, context = {}) {
 }
 
 /**
- * Handles `.twb <url_frame>` directly inside `messageCreate`.
- *
- * @param {import('discord.js').Message} message
- * @param {object} [context]
- * @returns {Promise<boolean>} `true` if the message matched `.twb` and was handled.
- */
-export async function handleDotTwibbonMessage(message, context = {}) {
-  if (!message || message.author?.bot || message.webhookId || message.system) {
-    return false;
-  }
-
-  const parsed = parseDotTwibbonMessage(message.content);
-  if (!parsed.matched) {
-    return false;
-  }
-
-  return processTwibbonCommand(message, parsed.rawUrl, context);
-}
-
-/**
- * PrefixCommandHandler adapter so `!twb <url_frame>` also works if invoked with bot prefix.
+ * PrefixCommandHandler executor for `!twb <url_frame>`.
  */
 export default {
   name: 'twb',
   cooldownMs: TWIBBON_COOLDOWN_MS,
   async execute(adapter, context = {}) {
     const message = adapter?.message;
-    const rawUrl = (adapter?.parsed?.options?.input ?? '').trim().split(/\s+/)[0] ?? '';
-    return processTwibbonCommand(message, rawUrl, { ...context, cooldowns: null });
+    const rawUrl = (adapter?.parsed?.options?.url ?? '').trim().split(/\s+/)[0] ?? '';
+    return processTwibbonCommand(message, rawUrl, context);
   },
 };
