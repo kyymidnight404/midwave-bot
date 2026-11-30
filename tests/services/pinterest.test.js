@@ -412,7 +412,7 @@ describe('Pinterest Search — Extractor, Search, Session, UI & Command Integrat
     assert.equal(firstEmbed.title, 'Anime Aesthetic Wallpaper 1');
     assert.equal(firstEmbed.url, pins[0].pinUrl);
     assert.equal(firstEmbed.image.url, pins[0].thumbnailUrl);
-    assert.equal(firstEmbed.footer.text, '1/10 • kawaii mako');
+    assert.equal(firstEmbed.footer.text, '1/10 • kawaii mako • Sumber: Pinterest');
     assert.equal(firstEmbed.description, undefined);
     assert.equal(firstEmbed.fields, undefined);
 
@@ -594,7 +594,7 @@ describe('Pinterest Search — Extractor, Search, Session, UI & Command Integrat
     assert.equal(initialEmbed.author.name, 'Pinterest');
     assert.equal(initialEmbed.title, samplePins[0].title);
     assert.equal(initialEmbed.image.url, samplePins[0].thumbnailUrl);
-    assert.equal(initialEmbed.footer.text, '1/10 • cyberpunk city');
+    assert.equal(initialEmbed.footer.text, '1/10 • cyberpunk city • Sumber: Pinterest');
     assert.equal(initialEmbed.fields, undefined);
     assert.equal(initialEmbed.description, undefined);
 
@@ -632,7 +632,7 @@ describe('Pinterest Search — Extractor, Search, Session, UI & Command Integrat
     assert.equal(page2Embed.author.name, 'Pinterest');
     assert.equal(page2Embed.title, samplePins[1].title);
     assert.equal(page2Embed.image.url, samplePins[1].thumbnailUrl);
-    assert.equal(page2Embed.footer.text, '2/10 • cyberpunk city');
+    assert.equal(page2Embed.footer.text, '2/10 • cyberpunk city • Sumber: Pinterest');
     assert.equal(page2Embed.fields, undefined);
     assert.equal(page2Row.components[0].disabled, false);
     assert.equal(page2Row.components[1].url, samplePins[1].pinUrl);
@@ -658,7 +658,7 @@ describe('Pinterest Search — Extractor, Search, Session, UI & Command Integrat
       if (step === 8) {
         const lastRow = btn.getEvents()[0].payload.components[0].toJSON();
         const lastEmbed = btn.getEvents()[0].payload.embeds[0].toJSON();
-        assert.equal(lastEmbed.footer.text, '10/10 • cyberpunk city');
+        assert.equal(lastEmbed.footer.text, '10/10 • cyberpunk city • Sumber: Pinterest');
         assert.equal(lastRow.components[0].disabled, false);
         assert.equal(lastRow.components[1].url, samplePins[9].pinUrl);
         assert.equal(lastRow.components[2].disabled, true);
@@ -784,7 +784,7 @@ describe('Pinterest Search — Extractor, Search, Session, UI & Command Integrat
     const initialJson = initialPayload.embeds[0].toJSON();
     assert.equal(initialJson.author.name, 'Pinterest');
     assert.equal(initialJson.title, samplePins[0].title);
-    assert.equal(initialJson.footer.text, '1/4 • minimalist desk');
+    assert.equal(initialJson.footer.text, '1/4 • minimalist desk • Sumber: Pinterest');
     assert.equal(initialJson.fields, undefined);
 
     const row = initialPayload.components[0].toJSON();

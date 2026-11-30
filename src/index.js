@@ -28,8 +28,13 @@ import {
   clearAllGameCenterTimers,
   purgeExpiredGameSessions,
 } from './games/services/sessionService.js';
-import { cleanupStaleTempDirs, getDownloaderConfig } from './services/downloader.js';
+import {
+  cleanupStaleTempDirs,
+  defaultDownloadQueue,
+  getDownloaderConfig,
+} from './services/downloader.js';
 import { prisma as defaultPrisma } from './services/prisma.js';
+import { logger as structuredLogger } from './utils/logger.js';
 
 /**
  * Registers all pure game engines on a GameManager instance.
@@ -124,6 +129,23 @@ export async function createBotApp(options = {}) {
     maintenanceInterval.unref?.();
   }
 
+  let healthInterval = null;
+  const shouldStartHealthLog =
+    !options.skipHealthLog &&
+    !process.env.NODE_TEST_CONTEXT &&
+    !process.execArgv.includes('--test');
+  if (shouldStartHealthLog) {
+    healthInterval = setInterval(() => {
+      structuredLogger.info('health', {
+        uptime: Math.floor(process.uptime()),
+        memory: process.memoryUsage().rss,
+        guilds: client.guilds?.cache?.size ?? 0,
+        queueDepth: defaultDownloadQueue.getPendingCount(),
+      });
+    }, 60_000);
+    healthInterval.unref?.();
+  }
+
   const events = [
     readyEvent,
     interactionCreateEvent,
@@ -190,6 +212,10 @@ export async function createBotApp(options = {}) {
         clearInterval(maintenanceInterval);
         maintenanceInterval = null;
       }
+      if (healthInterval) {
+        clearInterval(healthInterval);
+        healthInterval = null;
+      }
       sessionManager.clearAll();
       inviteManager.clearAll();
       gameLobbyManager.clearAll();
@@ -197,8 +223,12 @@ export async function createBotApp(options = {}) {
       pinterestSessionStore.clearAll();
       cooldowns.clear();
       clearAllGameCenterTimers();
-      if (!options.prisma) defaultPrisma.$disconnect().catch(() => {});
+      defaultDownloadQueue.drainPending('Bot shutting down.');
       client.destroy();
+      if (!options.prisma) {
+        return defaultPrisma.$disconnect().catch(() => {});
+      }
+      return Promise.resolve();
     },
   };
 }
@@ -218,23 +248,31 @@ export async function startBot() {
 
   const app = await createBotApp();
 
-  const handleSignal = (signal) => {
-    console.log(`[Midwave] Received ${signal}, shutting down cleanly...`);
-    app.shutdown();
+  const handleSignal = async (signal) => {
+    structuredLogger.info('shutdown', { signal });
+    try {
+      await Promise.resolve(app.shutdown());
+    } catch (err) {
+      structuredLogger.error('shutdownError', { signal, error: sanitizeError(err) });
+    }
     process.exit(0);
   };
 
-  process.once('SIGINT', () => handleSignal('SIGINT'));
-  process.once('SIGTERM', () => handleSignal('SIGTERM'));
+  process.once('SIGINT', () => {
+    void handleSignal('SIGINT');
+  });
+  process.once('SIGTERM', () => {
+    void handleSignal('SIGTERM');
+  });
 
   process.on('unhandledRejection', (reason) => {
-    console.error('[Midwave] Unhandled promise rejection:', sanitizeError(reason));
+    structuredLogger.error('unhandledRejection', { error: sanitizeError(reason) });
   });
 
   process.on('uncaughtException', (err) => {
-    console.error('[Midwave] Uncaught exception:', sanitizeError(err));
+    structuredLogger.error('uncaughtException', { error: sanitizeError(err) });
     try {
-      app.shutdown();
+      void app.shutdown();
     } catch {
       // Ignore shutdown error during crash recovery
     }

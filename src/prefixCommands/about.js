@@ -1,5 +1,5 @@
-import { EmbedBuilder } from 'discord.js';
 import { COLORS } from '../config/colors.js';
+import { createEmbed } from '../utils/embedFactory.js';
 
 export const ABOUT_AUTHOR_NAME = 'Midwave';
 export const ABOUT_DESCRIPTION = [
@@ -52,11 +52,12 @@ export function buildAboutEmbed({ client = null } = {}) {
     ? { name: ABOUT_AUTHOR_NAME, iconURL }
     : { name: ABOUT_AUTHOR_NAME };
 
-  return new EmbedBuilder()
-    .setColor(COLORS.PRIMARY)
-    .setAuthor(author)
-    .setDescription(ABOUT_DESCRIPTION)
-    .setFooter({ text: ABOUT_FOOTER_TEXT });
+  return createEmbed({
+    color: COLORS.PRIMARY,
+    author,
+    description: ABOUT_DESCRIPTION,
+    footer: { text: ABOUT_FOOTER_TEXT },
+  });
 }
 
 /**

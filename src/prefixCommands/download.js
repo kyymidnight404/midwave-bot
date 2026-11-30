@@ -9,9 +9,9 @@ import {
 } from '../services/downloader.js';
 import {
   DOWNLOAD_SAFE_MENTION_OPTIONS,
+  buildDownloadSuccessEmbed,
   formatDownloadErrorMessage,
   formatDownloadProcessingMessage,
-  formatDownloadSuccessMessage,
 } from '../utils/downloadFormatter.js';
 
 /**
@@ -93,7 +93,7 @@ export async function execute(interaction, context = {}) {
       (item) => new AttachmentBuilder(item.filePath || item.buffer, { name: item.fileName }),
     );
 
-    const content = formatDownloadSuccessMessage({
+    const embed = buildDownloadSuccessEmbed({
       author: result.author,
       platformLabel: result.platformLabel,
       platform: result.platform || validated.platform,
@@ -106,7 +106,8 @@ export async function execute(interaction, context = {}) {
     });
 
     await interaction.editReply({
-      content,
+      content: '',
+      embeds: [embed],
       files: attachments,
       allowedMentions: DOWNLOAD_SAFE_MENTION_OPTIONS,
     });

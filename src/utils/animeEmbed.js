@@ -12,6 +12,7 @@ import {
   truncateSynopsis,
 } from '../services/animeService.js';
 import { createBaseEmbed } from './embeds.js';
+import { withAttribution } from './embedFactory.js';
 
 export const ANIME_SELECTION_TIMEOUT_MS = 120_000;
 
@@ -198,7 +199,7 @@ export function buildAnimeEmbed(anime, options = {}) {
     });
   }
 
-  return embed;
+  return withAttribution(embed, 'AniList');
 }
 
 /**

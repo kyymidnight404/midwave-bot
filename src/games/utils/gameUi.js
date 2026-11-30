@@ -1,4 +1,5 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { createEmbed } from '../../utils/embedFactory.js';
 import { COLORS } from '../../config/colors.js';
 import { getComponentEmoji, getEmoji } from '../../config/emojis.js';
 import { GAME_CENTER_LABELS } from '../services/scoreService.js';
@@ -65,10 +66,11 @@ export function buildChallengeMessage({
       `*Tantangan berlaku selama 2 menit.*`;
 
   const embed = applyMidwaveBranding(
-    new EmbedBuilder()
-      .setColor(color)
-      .setTitle(`${getEmoji('game')} Tantangan ${gameTitle}`)
-      .setDescription(description),
+    createEmbed({
+      color,
+      title: `${getEmoji('game')} Tantangan ${gameTitle}`,
+      description,
+    }),
     includeThumbnail,
     gameType,
   );
@@ -124,14 +126,14 @@ export function buildTicTacToeMessage({
   }
 
   const embed = applyMidwaveBranding(
-    new EmbedBuilder()
-      .setColor(color)
-      .setTitle('⭕ Tic Tac Toe — Game Center')
-      .setDescription(
+    createEmbed({
+      color,
+      title: '⭕ Tic Tac Toe — Game Center',
+      description:
         `❌ **Pemain X:** <@${pX}>\n` +
-          `⭕ **Pemain O:** <@${pO}>\n\n` +
-          `${statusLine}`,
-      ),
+        `⭕ **Pemain O:** <@${pO}>\n\n` +
+        `${statusLine}`,
+    }),
     includeThumbnail,
     'tic-tac-toe',
   );
@@ -231,13 +233,13 @@ export function buildRpsMessage({
     : '';
 
   const embed = applyMidwaveBranding(
-    new EmbedBuilder()
-      .setColor(color)
-      .setTitle('✊✋✌️ Rock Paper Scissors (Best of 3)')
-      .setDescription(
+    createEmbed({
+      color,
+      title: '✊✋✌️ Rock Paper Scissors (Best of 3)',
+      description:
         `**Skor:** <@${p1}> **${s1}** — **${s2}** <@${p2}>\n\n` +
-          `${statusText}${lastRoundLine}`,
-      ),
+        `${statusText}${lastRoundLine}`,
+    }),
     includeThumbnail,
     'rps',
   );
@@ -288,16 +290,16 @@ export function buildQuizLobbyMessage({
       : '*Tidak ada pemain*';
 
   const embed = applyMidwaveBranding(
-    new EmbedBuilder()
-      .setColor(cancelledText ? COLORS.ERROR : COLORS.PRIMARY)
-      .setTitle(`${getEmoji('quiz')} Quiz Battle — Lobi`)
-      .setDescription(
+    createEmbed({
+      color: cancelledText ? COLORS.ERROR : COLORS.PRIMARY,
+      title: `${getEmoji('quiz')} Quiz Battle — Lobi`,
+      description:
         cancelledText ??
           `**Host:** <@${state.hostId}>\n` +
             `**Kategori:** \`${formatQuizCategory(state.category)}\` | **Kesulitan:** \`${formatQuizDifficulty(state.difficulty)}\`\n` +
             `**Aturan:** ${QUIZ_TOTAL_QUESTIONS} soal • 20 detik/ronde\n\n` +
             `**Pemain (${state.players.length}/${QUIZ_MAX_PLAYERS}):**\n${playerList}`,
-      ),
+    }),
     includeThumbnail,
     'quiz',
   );
@@ -354,7 +356,7 @@ export function buildGlobalQuizLobbyMessage({
   }
 
   const embed = applyMidwaveBranding(
-    new EmbedBuilder().setColor(color).setTitle('Quiz').setDescription(description),
+    createEmbed({ color, title: 'Quiz', description }),
     includeThumbnail,
     'quiz',
   );
@@ -387,16 +389,16 @@ export function buildQuizQuestionMessage({
     .join('\n');
 
   const embed = applyMidwaveBranding(
-    new EmbedBuilder()
-      .setColor(COLORS.PRIMARY)
-      .setTitle(`${getEmoji('quiz')} Quiz Battle — Pertanyaan ${state.round}/${state.totalQuestions}`)
-      .setDescription(
+    createEmbed({
+      color: COLORS.PRIMARY,
+      title: `${getEmoji('quiz')} Quiz Battle — Pertanyaan ${state.round}/${state.totalQuestions}`,
+      description:
         `📚 **Kategori:** \`${formatQuizCategory(q.category)}\` | ⚡ **Kesulitan:** \`${formatQuizDifficulty(q.difficulty)}\`\n` +
           `${getEmoji('clock')} **Berakhir:** <t:${endsUnix}:R>\n\n` +
           `**${q.question}**\n\n` +
           `${optionsText}\n\n` +
           `${getEmoji('chat')} Ketik **a**, **b**, **c**, atau **d** langsung di chat untuk menjawab!`,
-      ),
+    }),
     includeThumbnail,
     'quiz',
   );
@@ -439,10 +441,10 @@ export function buildQuizRoundResultMessage({
     .join('\n');
 
   const embed = applyMidwaveBranding(
-    new EmbedBuilder()
-      .setColor(COLORS.INFO)
-      .setTitle(`${getEmoji('analytics')} Hasil Ronde ${state.round}/${state.totalQuestions}`)
-      .setDescription(
+    createEmbed({
+      color: COLORS.INFO,
+      title: `${getEmoji('analytics')} Hasil Ronde ${state.round}/${state.totalQuestions}`,
+      description:
         `**Pertanyaan:** ${q.question}\n` +
           `${getEmoji('success')} **Jawaban Benar:** **${correctLetter}.** ${summary.correctOption}\n` +
           `🎯 **Menjawab Benar:** ${correctList}\n\n` +
@@ -450,7 +452,7 @@ export function buildQuizRoundResultMessage({
           (state.round < state.totalQuestions
             ? '*Pertanyaan berikutnya segera dimulai...*'
             : '*Menghitung hasil akhir...*'),
-      ),
+    }),
     includeThumbnail,
     'quiz',
   );
@@ -482,10 +484,11 @@ export function buildQuizFinalMessage({
       : '🤝 **Quiz Battle berakhir Seri!**';
 
   const embed = applyMidwaveBranding(
-    new EmbedBuilder()
-      .setColor(COLORS.SUCCESS)
-      .setTitle(`${getEmoji('trophy')} Quiz Battle — Hasil Akhir`)
-      .setDescription(`${headerLine}\n\n**Ringkasan Jawaban:**\n${leaderboardLines}`),
+    createEmbed({
+      color: COLORS.SUCCESS,
+      title: `${getEmoji('trophy')} Quiz Battle — Hasil Akhir`,
+      description: `${headerLine}\n\n**Ringkasan Jawaban:**\n${leaderboardLines}`,
+    }),
     includeThumbnail,
     'quiz',
   );
@@ -502,10 +505,11 @@ export function buildQuizCancelledMessage({
   includeThumbnail = true,
 }) {
   const embed = applyMidwaveBranding(
-    new EmbedBuilder()
-      .setColor(COLORS.DANGER)
-      .setTitle(`${getEmoji('quiz')} Quiz Battle — Dihentikan`)
-      .setDescription(`${getEmoji('error')} Quiz dihentikan oleh Host (<@${cancelledById ?? state?.hostId}>) pada ronde ${state?.round ?? 1}/${state?.totalQuestions ?? QUIZ_TOTAL_QUESTIONS}.`),
+    createEmbed({
+      color: COLORS.DANGER,
+      title: `${getEmoji('quiz')} Quiz Battle — Dihentikan`,
+      description: `${getEmoji('error')} Quiz dihentikan oleh Host (<@${cancelledById ?? state?.hostId}>) pada ronde ${state?.round ?? 1}/${state?.totalQuestions ?? QUIZ_TOTAL_QUESTIONS}.`,
+    }),
     includeThumbnail,
     'quiz',
   );

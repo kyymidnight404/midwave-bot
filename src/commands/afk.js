@@ -12,6 +12,7 @@ import {
 import { prisma as defaultPrisma } from '../services/prisma.js';
 import { buildErrorEmbed } from '../utils/embeds.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
+import { t } from '../utils/i18n.js';
 
 export const data = new SlashCommandBuilder()
   .setName('afk')
@@ -62,7 +63,7 @@ export async function execute(interaction, context = {}) {
   } catch (error) {
     logger?.error?.('[AFK] Failed saving AFK status:', sanitizeError(error));
     try {
-      const errorMessage = 'Gagal menyimpan status AFK saat ini. Silakan coba lagi.';
+      const errorMessage = t('commands.afk.saveError');
       const useEmbed = canSendEmbeds(interaction);
       await interaction.reply({
         ...(useEmbed ? { embeds: [buildErrorEmbed(errorMessage)] } : { content: errorMessage }),

@@ -28,3 +28,31 @@ export function parseGameCustomId(customId) {
   const [, scope, targetId, action, ...args] = parts;
   return { scope, targetId, action, args };
 }
+
+/**
+ * Builds a deterministic interactive game button customId: `game:<sessionId>:<action>`.
+ *
+ * @param {string} sessionId
+ * @param {string} action
+ * @returns {string}
+ */
+export function buildDeterministicGameCustomId(sessionId, action) {
+  return `game:${String(sessionId ?? '').trim()}:${String(action ?? '').trim()}`;
+}
+
+/**
+ * Parses a deterministic `game:<sessionId>:<action>` customId.
+ *
+ * @param {string} customId
+ * @returns {{ sessionId: string, action: string } | null}
+ */
+export function parseDeterministicGameCustomId(customId) {
+  if (typeof customId !== 'string' || !customId.startsWith('game:')) {
+    return null;
+  }
+  const parts = customId.split(':');
+  if (parts.length < 3 || !parts[1] || !parts[2]) {
+    return null;
+  }
+  return { sessionId: parts[1], action: parts.slice(2).join(':') };
+}

@@ -1,5 +1,6 @@
 import { AttachmentBuilder, MessageFlags } from 'discord.js';
 import { buildErrorEmbed } from '../utils/embeds.js';
+import { createEmbed } from '../utils/embedFactory.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
 import {
   QC_ATTACHMENT_NAME,
@@ -89,8 +90,16 @@ export async function renderAndReplyQc(interaction, { rawText, timestamp, contex
       timestamp: timestamp ?? new Date(),
       timeZone: context.timeZone,
     });
-    const attachment = new AttachmentBuilder(pngBuffer, { name: QC_ATTACHMENT_NAME });
-    await interaction.editReply({ files: [attachment] });
+    const altText = `QC card untuk ${validatedText.slice(0, 60)}`;
+    const attachment = new AttachmentBuilder(pngBuffer, {
+      name: QC_ATTACHMENT_NAME,
+      description: altText,
+    });
+    const embed = createEmbed({
+      type: 'MEDIA',
+      image: { url: `attachment://${QC_ATTACHMENT_NAME}`, description: altText },
+    });
+    await interaction.editReply({ embeds: [embed], files: [attachment] });
   } catch (error) {
     console.error('[QC] Render failed:', sanitizeError(error));
     await interaction.editReply({

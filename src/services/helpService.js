@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   ActionRowBuilder,
-  EmbedBuilder,
   PermissionFlagsBits,
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from 'discord.js';
 import { COLORS } from '../config/colors.js';
+import { createEmbed } from '../utils/embedFactory.js';
 import { getComponentEmoji, getEmoji } from '../config/emojis.js';
 import defaultCommandStructure from '../config/commandStructure.js';
 import { SOCIAL_INTERACTIONS } from './otakuGifsService.js';
@@ -475,10 +475,11 @@ export function buildDynamicHelpEmbed({
     ? `Your multipurpose Discord assistant.\n**Kategori:** ${selectedCategory.emoji} ${selectedCategory.label} — ${selectedCategory.description}`
     : 'Your multipurpose Discord assistant.\nDiscover Midwave\'s features and commands in one place.';
 
-  const embed = new EmbedBuilder()
-    .setColor(COLORS.PRIMARY)
-    .setTitle('MIDWAVE — COMMAND GUIDE')
-    .setDescription(description);
+  const embed = createEmbed({
+    color: COLORS.PRIMARY,
+    title: 'MIDWAVE — COMMAND GUIDE',
+    description,
+  });
 
   if (fs.existsSync(MENU_ICON_PATH)) {
     embed.setThumbnail(MENU_ICON_ATTACHMENT_URL);

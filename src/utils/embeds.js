@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { AttachmentBuilder, EmbedBuilder } from 'discord.js';
+import { AttachmentBuilder } from 'discord.js';
 import { COLORS } from '../config/colors.js';
 import { EMOJI_FALLBACKS, getEmoji } from '../config/emojis.js';
 import { buildDynamicHelpEmbed, discoverHelpEntries } from '../services/helpService.js';
+import { createEmbed } from './embedFactory.js';
 import {
   BOT_PLAYER_ID,
   EMBED_FOOTER,
@@ -152,29 +153,22 @@ export function createBaseEmbed({
   footer = null,
   timestamp = false,
 } = {}) {
-  const resolvedColor = color ?? COLORS.PRIMARY;
-  const embed = new EmbedBuilder().setColor(resolvedColor);
+  const thumbUrl = includeThumbnail
+    ? iconName
+      ? resolveFeatureIconInfo(iconName)?.attachmentUrl
+      : hasLogoAsset()
+        ? LOGO_ATTACHMENT_URL
+        : null
+    : null;
 
-  if (title) embed.setTitle(title);
-  if (description) embed.setDescription(description);
-  if (includeThumbnail) {
-    const thumbUrl = iconName ? resolveFeatureIconInfo(iconName)?.attachmentUrl : hasLogoAsset() ? LOGO_ATTACHMENT_URL : null;
-    if (thumbUrl) {
-      embed.setThumbnail(thumbUrl);
-    }
-  }
-  if (footer) {
-    embed.setFooter(typeof footer === 'string' ? { text: footer } : footer);
-  } else if (includeFooter) {
-    embed.setFooter({ text: EMBED_FOOTER });
-  }
-  if (timestamp === true) {
-    embed.setTimestamp();
-  } else if (timestamp instanceof Date || typeof timestamp === 'number') {
-    embed.setTimestamp(timestamp);
-  }
-
-  return embed;
+  return createEmbed({
+    title,
+    description,
+    color: color ?? COLORS.PRIMARY,
+    thumbnail: thumbUrl,
+    footer: footer || (includeFooter ? EMBED_FOOTER : null),
+    timestamp,
+  });
 }
 
 const KNOWN_FALLBACK_PREFIXES = Object.values(EMOJI_FALLBACKS);

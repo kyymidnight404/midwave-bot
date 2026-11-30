@@ -8,6 +8,7 @@ import {
 } from '../services/weatherService.js';
 import { buildErrorEmbed, getIconFiles } from '../utils/embeds.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
+import { t } from '../utils/i18n.js';
 
 export const data = new SlashCommandBuilder()
   .setName('weather')
@@ -29,11 +30,7 @@ export async function execute(interaction, context = {}) {
   const locationInput = interaction.options?.getString?.('location', false)?.trim() ?? '';
   if (!locationInput) {
     await interaction.reply({
-      embeds: [
-        buildErrorEmbed(
-          'Masukkan nama lokasi di Indonesia. Contoh: `!weather Jakarta` atau `!weather Kemayoran, Jakarta`.',
-        ),
-      ],
+      embeds: [buildErrorEmbed(t('commands.weather.missingLocation'))],
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -64,11 +61,7 @@ export async function execute(interaction, context = {}) {
 
     context?.logger?.error?.('[Weather] Failed fetching BMKG weather:', sanitizeError(err));
     await interaction.editReply({
-      embeds: [
-        buildErrorEmbed(
-          'Gagal mengambil data cuaca dari BMKG saat ini. Silakan coba beberapa saat lagi.',
-        ),
-      ],
+      embeds: [buildErrorEmbed(t('commands.weather.fetchError'))],
     });
   }
 }

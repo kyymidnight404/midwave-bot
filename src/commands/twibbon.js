@@ -2,6 +2,7 @@ import { AttachmentBuilder, MessageFlags, SlashCommandBuilder } from 'discord.js
 import { FRAMES } from '../config/frames.js';
 import { buildErrorEmbed } from '../utils/embeds.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
+import { t } from '../utils/i18n.js';
 import { renderLocalTwibbon } from '../utils/localTwibbon.js';
 import { fetchImageBuffer, validateUserImageAttachment } from '../utils/twibbon.js';
 
@@ -47,7 +48,7 @@ export async function execute(interaction, context = {}) {
 
   if (!frame) {
     await interaction.reply({
-      embeds: [buildErrorEmbed(`Template frame \`${frameId || '-'}\` tidak ditemukan.`)],
+      embeds: [buildErrorEmbed(t('commands.twibbon.frameNotFound', { frameId: frameId || '-' }))],
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -57,7 +58,7 @@ export async function execute(interaction, context = {}) {
     validateUserImageAttachment(attachment);
   } catch (error) {
     await interaction.reply({
-      embeds: [buildErrorEmbed(error instanceof Error ? error.message : 'Foto tidak valid.')],
+      embeds: [buildErrorEmbed(error instanceof Error ? error.message : t('commands.twibbon.invalidPhoto'))],
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -73,14 +74,14 @@ export async function execute(interaction, context = {}) {
     });
 
     await interaction.editReply({
-      content: `Twibbon **${frame.name}** berhasil dibuat!`,
+      content: t('commands.twibbon.success', { frameName: frame.name }),
       files: [resultFile],
       allowedMentions: { parse: [], repliedUser: false },
     });
   } catch (error) {
     logger?.error?.('[LocalTwibbon] Failed rendering /twibbon:', sanitizeError(error));
     const message =
-      error instanceof Error ? error.message : 'Gagal memproses twibbon. Silakan coba lagi.';
+      error instanceof Error ? error.message : t('commands.twibbon.renderError');
     try {
       await interaction.editReply({
         embeds: [buildErrorEmbed(message)],

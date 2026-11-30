@@ -6,15 +6,15 @@ import {
   mapGeminiErrorToUserMessage,
   validateAiQuestion,
 } from '../services/gemini.js';
+import { buildAiDeliveryPayloads } from '../services/aiResponseFormatter.js';
 import { askAiWithWebSearch } from '../services/webSearch/index.js';
 import {
-  DISCORD_EMBED_DESCRIPTION_LIMIT,
-  buildWebSearchEmbed,
   formatDiscordAiChunks,
   sanitizeAiMentions,
 } from '../utils/aiFormatter.js';
 import { buildErrorEmbed, buildSuccessEmbed } from '../utils/embeds.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
+import { t } from '../utils/i18n.js';
 
 const AI_RESET_COMMAND_REGEX =
   /^(?:(?:reset|clear)(?:\s+(?:chat|riwayat|konteks|history|percakapan))?|hapus\s+(?:riwayat|konteks|percakapan|chat))$/i;
@@ -127,11 +127,9 @@ export async function execute(interaction, context = {}) {
 
   if (isAiConversationResetCommand(question)) {
     const removed = conversationManager?.clearConversation?.(scope) ?? false;
-    const message = removed
-      ? 'Riwayat percakapan sementara kamu di channel ini telah dihapus dari RAM. Pertanyaan berikutnya akan memulai sesi baru.'
-      : 'Tidak ada riwayat percakapan aktif untukmu di channel ini (riwayat sementara otomatis terhapus setelah 15 menit tidak aktif).';
+    const message = removed ? t('commands.ai.resetSuccess') : t('commands.ai.resetEmpty');
     await interaction.reply({
-      embeds: [buildSuccessEmbed(message, `${getEmoji('delete')} Riwayat Percakapan Dihapus`)],
+      embeds: [buildSuccessEmbed(message, `${getEmoji('delete')} ${t('commands.ai.resetTitle')}`)],
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -177,18 +175,12 @@ export async function execute(interaction, context = {}) {
 
     sanitizedText = sanitizeAiMentions(aiResult?.text).trim();
     if (!sanitizedText) {
-      throw new GeminiServiceError(
-        'EMPTY_RESPONSE',
-        'Gemini AI tidak mengembalikan jawaban yang dapat ditampilkan. Coba ajukan ulang pertanyaanmu.',
-      );
+      throw new GeminiServiceError('EMPTY_RESPONSE', t('commands.ai.emptyResponse'));
     }
 
     chunks = formatDiscordAiChunks(sanitizedText);
     if (chunks.length === 0) {
-      throw new GeminiServiceError(
-        'EMPTY_RESPONSE',
-        'Gemini AI tidak mengembalikan jawaban yang dapat ditampilkan. Coba ajukan ulang pertanyaanmu.',
-      );
+      throw new GeminiServiceError('EMPTY_RESPONSE', t('commands.ai.emptyResponse'));
     }
   } catch (error) {
     const mapped = mapGeminiErrorToUserMessage(error);
@@ -202,73 +194,21 @@ export async function execute(interaction, context = {}) {
   conversationManager?.appendTurn(scope, question, sanitizedText);
 
   try {
-    const safeMentions = { parse: [], repliedUser: false };
-    const isWebMode = aiResult?.mode === 'web_search' || aiResult?.mode === 'fallback';
-
-    if (isWebMode) {
-      const fullText = sanitizeAiMentions(aiResult.text).trim();
-      if (fullText.length <= DISCORD_EMBED_DESCRIPTION_LIMIT) {
-        const embed = buildWebSearchEmbed({
-          description: fullText,
-          sources: aiResult.sources,
-          searchedAt: aiResult.searchedAt,
-          cached: aiResult.cached,
-          mode: aiResult.mode,
-          fallbackNotice: aiResult.fallbackNotice,
-        });
-        await interaction.editReply({
-          content: null,
-          embeds: [embed],
-          allowedMentions: safeMentions,
-        });
-        return;
-      }
-
-      // Long web-grounded answer: split text cleanly across messages and attach sources embed on the last chunk.
-      const summaryEmbed = buildWebSearchEmbed({
-        description:
-          aiResult.fallbackNotice ||
-          'Sumber dan waktu pencarian untuk jawaban di atas:',
-        sources: aiResult.sources,
-        searchedAt: aiResult.searchedAt,
-        cached: aiResult.cached,
-        mode: aiResult.mode,
-      });
-
-      await interaction.editReply({
-        content: chunks[0],
-        embeds: chunks.length === 1 ? [summaryEmbed] : [],
-        allowedMentions: safeMentions,
-      });
-
-      for (let i = 1; i < chunks.length; i++) {
-        await interaction.followUp({
-          content: chunks[i],
-          embeds: i === chunks.length - 1 ? [summaryEmbed] : [],
-          allowedMentions: safeMentions,
-        });
-      }
-      return;
-    }
-
-    await interaction.editReply({
-      content: chunks[0],
-      embeds: [],
-      allowedMentions: safeMentions,
+    const payloads = buildAiDeliveryPayloads({
+      text: sanitizedText,
+      responseId: interaction.id ?? Date.now(),
+      aiResult,
     });
 
-    for (let i = 1; i < chunks.length; i++) {
-      await interaction.followUp({
-        content: chunks[i],
-        allowedMentions: safeMentions,
-      });
+    if (payloads.length > 0) {
+      await interaction.editReply(payloads[0]);
+      for (let i = 1; i < payloads.length; i += 1) {
+        await interaction.followUp(payloads[i]);
+      }
     }
   } catch (discordError) {
     console.error('[AI] Discord failed to send response:', sanitizeError(discordError));
-    await sendSafeAiError(
-      interaction,
-      'Gagal mengirim jawaban ke channel Discord. Pastikan bot memiliki izin mengirim pesan.',
-    );
+    await sendSafeAiError(interaction, t('commands.ai.sendError'));
   }
 }
 

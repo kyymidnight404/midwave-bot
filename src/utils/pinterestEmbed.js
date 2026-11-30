@@ -2,6 +2,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { COLORS } from '../config/colors.js';
 import { getComponentEmoji } from '../config/emojis.js';
 import { createBaseEmbed } from './embeds.js';
+import { withAttribution } from './embedFactory.js';
 
 export const PIN_CUSTOM_ID_PREFIX = 'pin';
 
@@ -89,7 +90,7 @@ export function buildPinterestEmbed(pin, { currentIndex = 0, total = 1, query = 
     embed.setImage(pin.thumbnailUrl);
   }
 
-  return embed;
+  return withAttribution(embed, 'Pinterest');
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   validateBratText,
 } from '../utils/bratGenerator.js';
 import { buildErrorEmbed } from '../utils/embeds.js';
+import { createEmbed } from '../utils/embedFactory.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
 
 /**
@@ -30,9 +31,17 @@ export async function execute(interaction, context = {}) {
   try {
     const renderer = context.renderBratPng ?? renderBratPngAsync;
     const pngBuffer = await renderer(rawText);
-    const attachment = new AttachmentBuilder(pngBuffer, { name: BRAT_ATTACHMENT_NAME });
+    const altText = `Brat card untuk ${rawText.trim().slice(0, 60)}`;
+    const attachment = new AttachmentBuilder(pngBuffer, {
+      name: BRAT_ATTACHMENT_NAME,
+      description: altText,
+    });
+    const embed = createEmbed({
+      type: 'MEDIA',
+      image: { url: `attachment://${BRAT_ATTACHMENT_NAME}`, description: altText },
+    });
 
-    await interaction.editReply({ files: [attachment] });
+    await interaction.editReply({ embeds: [embed], files: [attachment] });
   } catch (error) {
     console.error('[Brat] Render failed:', sanitizeError(error));
     await interaction.editReply({

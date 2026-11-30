@@ -209,6 +209,80 @@ deno --version
 - **YouTube extraction / signature errors**: Ensure `yt-dlp`, `yt-dlp-ejs`, and `deno` are up to date (`pip install -U yt-dlp yt-dlp-ejs`).
 - **Private / Login / Age-restricted / Geo-blocked errors**: Midwave intentionally does not ship or read personal browser cookies; private or authenticated posts cannot be downloaded.
 
+## Embed Design Tokens
+
+Seluruh embed Discord di Midwave dibuat melalui `src/utils/embedFactory.js`:
+
+- **`EMBED_COLORS`**:
+  - `SUCCESS` (`#57F287` / `0x57F287`)
+  - `ERROR` (`#ED4245` / `0xED4245`)
+  - `WARNING` (`#FEE75C` / `0xFEE75C`)
+  - `INFO` / `GAME` / `AI` (`#70B1FC` / `0x70B1FC`)
+  - `MEDIA` (`#477FDC` / `0x477FDC`)
+- **`EMBED_FOOTER`**: `{ text: 'Midwave', iconURL: 'attachment://logo.png' }` (menggunakan aset `./assets/logo.png`).
+- **`createEmbed(options)`**: Factory terpusat untuk `EmbedBuilder` (dipakai langsung maupun via `createBaseEmbed` di `src/utils/embeds.js`).
+- **`withAttribution(embed, source)`**: Menambahkan atribusi sumber data (`BMKG`, `AniList`, `Genius + LRCLIB`, `yt-dlp`, `Pinterest`) ke footer tanpa menimpa footer kustom yang sudah ada.
+- **`paginateEmbeds(chunks, { maxCharsPerEmbed = 5500 })`**: Memecah konten panjang menjadi beberapa halaman embed dengan aman di bawah batas kumulatif Discord 6.000 karakter per embed.
+
+## Environment Variables Reference
+
+Seluruh key pada `.env.example` yang didukung Midwave:
+
+- **Bot & Database**: `DISCORD_TOKEN`, `CLIENT_ID`, `PREFIX`, `BOT_LOCALE`, `GUILD_ID`, `DATABASE_URL`, `BOT_OWNER_IDS`, `LOG_LEVEL`
+- **Feedback**: `FEEDBACK_CHANNEL_ID`, `FEEDBACK_STAFF_ROLE_IDS`
+- **AI & Web Search**: `GEMINI_API_KEY`, `GEMINI_MODEL`, `TAVILY_API_KEY`, `WEB_SEARCH_ENABLED`, `WEB_SEARCH_MAX_RESULTS`, `WEB_SEARCH_CACHE_TTL`, `WEB_SEARCH_COOLDOWN_SECONDS`, `WEB_SEARCH_TIMEOUT_MS`
+- **Lyrics & Media Downloader**: `GENIUS_API_KEY`, `PYTHON_PATH`, `YTDLP_PATH`, `YTDLP_AUTO_DOWNLOAD`, `FFMPEG_PATH`, `DENO_PATH`, `DOWNLOAD_TEMP_DIR`, `DOWNLOAD_MAX_SIZE_MB`, `DOWNLOAD_TIMEOUT_SECONDS`, `DOWNLOAD_MAX_CONCURRENT`, `DOWNLOAD_MAX_DURATION_SECONDS`, `DOWNLOAD_COOLDOWN_SECONDS`, `AUTO_DOWNLOAD_ENABLED`
+
+## Observability & Health
+
+Midwave menyediakan logging JSON terstruktur ringan (`src/utils/logger.js`) tanpa dependency tambahan:
+- Atur level log via `LOG_LEVEL=error|warn|info|debug` (default: `info`).
+- Health log periodik setiap 60 detik (`uptime`, `memory` RSS bytes, `guilds`, `queueDepth`) dicetak ke stdout agar mudah dipantau di `pm2 logs`.
+- Global handler `unhandledRejection` dan `uncaughtException` mencatat error tersanitasi dalam format JSON.
+- Graceful shutdown (`SIGINT` / `SIGTERM`) membersihkan sesi in-memory (termasuk riwayat AI), membatalkan antrean download yang masih menunggu (`drainPending`), memutus koneksi Discord (`client.destroy()`), dan menutup Prisma (`prisma.$disconnect()`).
+
+## i18n
+
+String antarmuka command dikelola melalui helper `t(key, vars)` di `src/utils/i18n.js` dengan kamus JSON di `src/data/i18n/`:
+- Default locale: `id` (`src/data/i18n/id.json`).
+- Override ke Bahasa Inggris via environment variable `BOT_LOCALE=en` (`src/data/i18n/en.json`).
+
+## Contoh JSON Embed (`/help`, `/weather`, `/ai`)
+
+### `/help`
+```json
+{
+  "color": 7385596,
+  "title": "MIDWAVE — COMMAND GUIDE",
+  "description": "Your multipurpose Discord assistant.\nDiscover Midwave's features and commands in one place.",
+  "thumbnail": { "url": "attachment://menu.png" },
+  "fields": [
+    { "name": "🌐 Umum (6)", "value": "`/help`, `/ping`, `/afk`, `/about`, `/donate`, `/twibbon`", "inline": false }
+  ]
+}
+```
+
+### `/weather`
+```json
+{
+  "color": 7385596,
+  "title": "🌤️ Prakiraan Cuaca — Jakarta Pusat",
+  "description": "📍 **Lokasi:** Kemayoran, Jakarta Pusat, DKI Jakarta\n☁️ **Kondisi Saat Ini:** 🌤️ **Cerah Berawan**\n📡 **Sumber:** BMKG",
+  "thumbnail": { "url": "attachment://weather.png" },
+  "footer": { "text": "Midwave • Sumber: BMKG", "icon_url": "attachment://logo.png" }
+}
+```
+
+### `/ai` (Respons Panjang > 6000 Karakter)
+```json
+{
+  "color": 7385596,
+  "title": "✨ Midwave AI",
+  "description": "Ringkasan preview jawaban AI (<= 5500 karakter kumulatif)...",
+  "footer": { "text": "Full response attached." }
+}
+```
+
 ## VPS Deployment (PM2) & Testing
 
 * **Run Tests & Benchmarks:**

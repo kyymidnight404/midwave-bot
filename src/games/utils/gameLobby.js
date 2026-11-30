@@ -3,7 +3,6 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  EmbedBuilder,
   MessageFlags,
   UserSelectMenuBuilder,
 } from 'discord.js';
@@ -13,6 +12,7 @@ import { prisma as defaultPrisma } from '../../services/prisma.js';
 import { buildCoinflipBoardEmbed, buildCoinflipChoiceComponents, buildCoinflipSoloPromptPayload } from '../../utils/coinflipComponents.js';
 import { GAME_TYPES, RPS_CHOICES } from '../../utils/constants.js';
 import { createSessionTimeoutHandler } from '../../utils/discordBoard.js';
+import { createEmbed } from '../../utils/embedFactory.js';
 import { buildErrorEmbed, createBaseEmbed, getIconAttachmentUrl, getIconFiles } from '../../utils/embeds.js';
 import { sanitizeError } from '../../utils/errorSanitizer.js';
 import { RPSGame } from '../RPSGame.js';
@@ -301,14 +301,12 @@ export function buildUnifiedLobbyMessage({
     extraStatus = `\n\n${getEmoji('error')} Lobby dibatalkan oleh Host.`;
   }
 
-  const embed = new EmbedBuilder()
-    .setColor(color)
-    .setTitle(config.title)
-    .setDescription(`${config.description}\n\n**Host:** <@${lobby.hostId}>\n${statusLine}${extraStatus}`);
-
-  if (includeThumbnail) {
-    embed.setThumbnail(getIconAttachmentUrl(config.iconName));
-  }
+  const embed = createEmbed({
+    color,
+    title: config.title,
+    description: `${config.description}\n\n**Host:** <@${lobby.hostId}>\n${statusLine}${extraStatus}`,
+    thumbnail: includeThumbnail ? getIconAttachmentUrl(config.iconName) : null,
+  });
 
   const selectRow = new ActionRowBuilder().addComponents(
     new UserSelectMenuBuilder()

@@ -122,3 +122,50 @@ export class CooldownManager {
     this.cooldowns.clear();
   }
 }
+
+export const DEFAULT_EDIT_THROTTLE_MS = 500;
+
+/**
+ * Per-session edit throttle preventing Discord API message-edit spam
+ * (defaults to max 1 edit per 500ms per game session).
+ */
+export class EditThrottle {
+  /**
+   * @param {number} [intervalMs]
+   * @param {() => number} [nowFn]
+   */
+  constructor(intervalMs = DEFAULT_EDIT_THROTTLE_MS, nowFn = () => Date.now()) {
+    this.intervalMs = Math.max(0, Number(intervalMs) || DEFAULT_EDIT_THROTTLE_MS);
+    this.nowFn = nowFn;
+    /** @type {Map<string, number>} */
+    this.lastEditAt = new Map();
+  }
+
+  /**
+   * @param {string} sessionId
+   * @returns {boolean} `true` if the edit is allowed, `false` if throttled.
+   */
+  tryAcquire(sessionId) {
+    if (!sessionId) return true;
+    const now = this.nowFn();
+    const prev = this.lastEditAt.get(sessionId);
+    if (prev !== undefined && now - prev < this.intervalMs) {
+      return false;
+    }
+    this.lastEditAt.set(sessionId, now);
+    if (this.lastEditAt.size > 500) {
+      for (const [key, ts] of this.lastEditAt.entries()) {
+        if (now - ts >= this.intervalMs) {
+          this.lastEditAt.delete(key);
+        }
+      }
+    }
+    return true;
+  }
+
+  reset(sessionId) {
+    this.lastEditAt.delete(sessionId);
+  }
+}
+
+export const gameEditThrottle = new EditThrottle(DEFAULT_EDIT_THROTTLE_MS);

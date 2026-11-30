@@ -2,6 +2,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { COLORS } from '../config/colors.js';
 import { getComponentEmoji, getEmoji } from '../config/emojis.js';
 import { createBaseEmbed } from './embeds.js';
+import { withAttribution } from './embedFactory.js';
 
 export const LYRICS_EMBED_MAX_PAGE_CHARS = 4000;
 export const LYRICS_DEFAULT_PAGE_CHARS = 1800;
@@ -146,7 +147,7 @@ export function buildLyricsEmbed(track, view) {
     embed.setThumbnail(track.thumbnailUrl);
   }
 
-  return embed;
+  return withAttribution(embed, 'Genius + LRCLIB');
 }
 
 /**

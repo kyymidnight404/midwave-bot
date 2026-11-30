@@ -1,0 +1,61 @@
+{
+  "common": {
+    "error": {
+      "generic": "An internal error occurred. Please try again shortly.",
+      "cannotProcess": "Unable to Process",
+      "missingPermissions": "The bot is missing required permissions in this channel.",
+      "invalidInput": "Invalid input."
+    },
+    "success": {
+      "done": "Success"
+    },
+    "labels": {
+      "source": "Source",
+      "page": "Page"
+    }
+  },
+  "commands": {
+    "afk": {
+      "saveError": "Failed to save AFK status right now. Please try again."
+    },
+    "ai": {
+      "resetSuccess": "Your temporary conversation history in this channel has been cleared from RAM. Your next question will start a fresh session.",
+      "resetEmpty": "You have no active conversation history in this channel (temporary history expires after 15 minutes of inactivity).",
+      "resetTitle": "Conversation History Cleared",
+      "emptyResponse": "Gemini AI returned an empty response. Please try rephrasing your question.",
+      "sendError": "Failed to send the response to Discord. Ensure the bot has permission to send messages.",
+      "fullResponseAttached": "Full response attached."
+    },
+    "weather": {
+      "missingLocation": "Please enter a location in Indonesia. Example: `!weather Jakarta` or `!weather Kemayoran, Jakarta`.",
+      "fetchError": "Failed to fetch weather data from BMKG right now. Please try again shortly."
+    },
+    "anime": {
+      "internalError": "An internal error occurred while searching anime. Please try again."
+    },
+    "math": {
+      "invalidExpression": "Invalid mathematical expression."
+    },
+    "twibbon": {
+      "frameNotFound": "Frame template `{frameId}` was not found.",
+      "invalidPhoto": "Invalid photo.",
+      "renderError": "Failed to render twibbon. Please try again.",
+      "success": "Twibbon **{frameName}** created successfully!",
+      "processing": "Processing twibbon...",
+      "missingUrl": "❌ Please provide a twibbon frame URL. Format: `{prefix}twb <frame_url>` with 1 photo attached (JPG/PNG/WEBP).",
+      "missingAttachment": "❌ You forgot to attach a photo! Send `{prefix}twb <frame_url>` with 1 image file (JPG/PNG/WEBP).",
+      "tooManyAttachments": "❌ Attach only **1 photo** (JPG/PNG/WEBP) with `{prefix}twb <frame_url>`."
+    },
+    "about": {
+      "description": "A multipurpose Discord bot with AI assistant, media downloader, utilities, and mini-games.",
+      "footer": "Midwave • Built for your community"
+    },
+    "games": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "join": "Join",
+      "startQuiz": "Start Quiz",
+      "soloMode": "Solo Mode"
+    }
+  }
+}

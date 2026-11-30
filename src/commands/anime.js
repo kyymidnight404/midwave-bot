@@ -14,6 +14,7 @@ import {
 } from '../utils/animeEmbed.js';
 import { buildErrorEmbed } from '../utils/embeds.js';
 import { redactSensitiveText, sanitizeError } from '../utils/errorSanitizer.js';
+import { t } from '../utils/i18n.js';
 
 const IGNORED_DISCORD_ERROR_CODES = new Set([10003, 10008, 10062, 40060]);
 
@@ -42,7 +43,7 @@ export function normalizeAnimeError(error) {
   );
   return new AnimeServiceError(
     'INTERNAL_ERROR',
-    'Terjadi kesalahan internal saat memproses pencarian anime. Silakan coba lagi.',
+    t('commands.anime.internalError'),
     `msg=${message.slice(0, 180)}`,
   );
 }

@@ -348,7 +348,7 @@ describe('Lyrics Finder service, formatter, and /lyrics command', () => {
     assert.ok(embedJson.description.includes('Source: [LRCLIB (Info: Apple Music)]'));
     assert.ok(embedJson.description.length <= 4096);
     assert.equal(embedJson.thumbnail.url, 'https://example.com/cover.jpg');
-    assert.equal(embedJson.footer, undefined);
+    assert.equal(embedJson.footer?.text, 'Midwave • Sumber: Genius + LRCLIB');
 
     const firstRow = buildLyricsPaginationRow({ currentPage: 0, totalPages: pages.length }).toJSON();
     assert.equal(firstRow.components[0].disabled, true);

@@ -3,6 +3,7 @@ import { getEmoji } from '../config/emojis.js';
 import { DOWNLOADER_ERROR_CODES, DownloaderError } from '../services/downloader/errors.js';
 import { formatBytes } from '../services/downloader/media.js';
 import { resolvePlatformLabel } from '../services/downloader/platform.js';
+import { createEmbed, withAttribution } from './embedFactory.js';
 
 export const DOWNLOAD_SAFE_MENTION_OPTIONS = Object.freeze({
   parse: [],
@@ -309,4 +310,18 @@ export function formatDownloadErrorMessage(errorOrReason) {
   }
 
   return `${errEmoji} Download failed · Media unavailable`;
+}
+
+/**
+ * Wraps the download summary in a standardized `MEDIA` embed with `yt-dlp` attribution.
+ *
+ * @param {Parameters<typeof formatDownloadSuccessMessage>[0]} params
+ * @returns {import('discord.js').EmbedBuilder}
+ */
+export function buildDownloadSuccessEmbed(params = {}) {
+  const embed = createEmbed({
+    type: 'MEDIA',
+    description: formatDownloadSuccessMessage(params),
+  });
+  return withAttribution(embed, 'yt-dlp');
 }

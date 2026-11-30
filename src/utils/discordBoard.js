@@ -1,5 +1,7 @@
+import { ActionRowBuilder } from 'discord.js';
 import { COLORS } from '../config/colors.js';
 import { getEmoji } from '../config/emojis.js';
+import { gameEditThrottle } from './cooldown.js';
 import { sanitizeError } from './errorSanitizer.js';
 import { GAME_METADATA, GAME_TYPES } from './constants.js';
 import {
@@ -21,8 +23,48 @@ import {
  * @param {string | null} [fallbackChannelId]
  * @returns {Promise<{ channelId: string, messageId: string } | null>}
  */
-export async function updatePublicMessage(client, messageRef, payload, fallbackChannelId = null) {
+function applyTimestampToEmbeds(embeds) {
+  if (!Array.isArray(embeds)) return embeds;
+  return embeds.map((embed) => {
+    if (embed && typeof embed.setTimestamp === 'function') {
+      embed.setTimestamp();
+    }
+    return embed;
+  });
+}
+
+/**
+ * Disables all interactive components across ActionRows when a game session expires.
+ *
+ * @param {Array<import('discord.js').ActionRowBuilder>} components
+ * @returns {Array<import('discord.js').ActionRowBuilder>}
+ */
+export function disableMessageComponents(components) {
+  if (!Array.isArray(components) || components.length === 0) {
+    return [];
+  }
+  return components.map((row) => {
+    const builtRow = ActionRowBuilder.from(row);
+    for (const comp of builtRow.components) {
+      if (typeof comp.setDisabled === 'function') {
+        comp.setDisabled(true);
+      }
+    }
+    return builtRow;
+  });
+}
+
+export async function updatePublicMessage(client, messageRef, payload, fallbackChannelId = null, options = {}) {
   if (!client || !client.channels) return null;
+
+  if (options.sessionId && options.throttle !== false) {
+    const throttle = options.editThrottle ?? gameEditThrottle;
+    if (!throttle.tryAcquire(options.sessionId)) {
+      return messageRef ?? null;
+    }
+  }
+
+  const stampedEmbeds = applyTimestampToEmbeds(payload.embeds);
 
   if (messageRef?.channelId && messageRef?.messageId) {
     try {
@@ -30,7 +72,7 @@ export async function updatePublicMessage(client, messageRef, payload, fallbackC
       if (channel?.isTextBased?.()) {
         const msg = await channel.messages.fetch(messageRef.messageId);
         await msg.edit({
-          embeds: payload.embeds,
+          embeds: stampedEmbeds,
           ...(payload.components !== undefined ? { components: payload.components } : {}),
         });
         return { channelId: msg.channelId, messageId: msg.id };
@@ -50,7 +92,7 @@ export async function updatePublicMessage(client, messageRef, payload, fallbackC
     const channel = await client.channels.fetch(targetChannelId);
     if (channel?.isTextBased?.()) {
       const sent = await channel.send({
-        embeds: payload.embeds,
+        embeds: stampedEmbeds,
         ...(payload.components !== undefined ? { components: payload.components } : {}),
         files: getIconFiles(),
       });
@@ -130,17 +172,22 @@ export function createSessionTimeoutHandler(client) {
             ? 'tic-tac-toe'
             : null;
     const embed = buildInfoEmbed(
-      `${gameTitle} — Timeout`,
-      `Pertandingan antara ${closedSession.players.map(formatPlayer).join(' vs ')} berakhir otomatis karena tidak ada aktivitas.`,
+      `${gameTitle} — Session expired`,
+      `Session expired — Pertandingan antara ${closedSession.players.map(formatPlayer).join(' vs ')} berakhir otomatis karena tidak ada aktivitas.`,
       COLORS.WARNING,
-      { iconName },
+      { iconName, timestamp: true },
     );
+
+    const disabledComponents = Array.isArray(closedSession.components)
+      ? disableMessageComponents(closedSession.components)
+      : [];
 
     await updatePublicMessage(
       client,
       closedSession.boardMessageRef,
-      { embeds: [embed], components: [] },
+      { embeds: [embed], components: disabledComponents },
       closedSession.channelId,
+      { throttle: false },
     );
   };
 }

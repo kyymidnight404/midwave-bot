@@ -86,6 +86,23 @@ export class DownloadQueue {
     return queuedPromise;
   }
 
+  /**
+   * Cancels and rejects all pending (not yet started) jobs in the waiting queue.
+   *
+   * @param {string} [reason]
+   * @returns {number} Number of cancelled pending jobs
+   */
+  drainPending(reason = 'Server shutting down.') {
+    const count = this.waiting.length;
+    while (this.waiting.length > 0) {
+      const next = this.waiting.shift();
+      if (next?.reject) {
+        next.reject(new DownloaderError(DOWNLOADER_ERROR_CODES.BUSY, reason));
+      }
+    }
+    return count;
+  }
+
   _drain() {
     while (this.activeCount < this.maxConcurrent && this.waiting.length > 0) {
       const next = this.waiting.shift();

@@ -5,6 +5,7 @@ import { COLORS } from '../config/colors.js';
 import { getEmoji } from '../config/emojis.js';
 import { WEATHER_MAX_LOCATION_LENGTH } from '../utils/constants.js';
 import { createBaseEmbed } from '../utils/embeds.js';
+import { withAttribution } from '../utils/embedFactory.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -551,5 +552,5 @@ export function buildWeatherEmbed(weatherData, { includeThumbnail = true } = {})
     });
   }
 
-  return embed;
+  return withAttribution(embed, 'BMKG');
 }

@@ -1,6 +1,7 @@
 import { AttachmentBuilder } from 'discord.js';
 import { getEmoji } from '../config/emojis.js';
 import { buildErrorEmbed } from '../utils/embeds.js';
+import { createEmbed } from '../utils/embedFactory.js';
 import {
   IGF_ATTACHMENT_NAME,
   IGF_MAX_AVATAR_BYTES,
@@ -129,9 +130,17 @@ export async function executeIgf(adapter, context = {}) {
 
     const renderer = context.renderInstagramFrame ?? renderInstagramFrame;
     const pngBuffer = await renderer({ photoBuffer, avatarBuffer, username, caption });
-    const file = new AttachmentBuilder(pngBuffer, { name: IGF_ATTACHMENT_NAME });
+    const altText = `Instagram post frame untuk ${username}`;
+    const file = new AttachmentBuilder(pngBuffer, {
+      name: IGF_ATTACHMENT_NAME,
+      description: altText,
+    });
+    const embed = createEmbed({
+      type: 'MEDIA',
+      image: { url: `attachment://${IGF_ATTACHMENT_NAME}`, description: altText },
+    });
 
-    await adapter.editReply({ files: [file] });
+    await adapter.editReply({ embeds: [embed], files: [file] });
   } catch (error) {
     const msg =
       error instanceof Error && error.message

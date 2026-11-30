@@ -5,7 +5,6 @@ import { createBaseEmbed } from './embeds.js';
 export const DISCORD_MAX_MESSAGE_LENGTH = 2000;
 export const DISCORD_EMBED_DESCRIPTION_LIMIT = 3800;
 export const DISCORD_EMBED_FIELD_LIMIT = 1024;
-const SAFE_CHUNK_BUDGET = 1980;
 
 /**
  * Neutralizes `@everyone` and `@here` mentions to prevent mass pings from AI output.
@@ -113,6 +112,27 @@ function inspectCodeFenceState(text) {
 }
 
 /**
+ * Returns the character index of the currently-unclosed opening ``` fence in `slice`, or -1.
+ * @param {string} slice
+ * @returns {number}
+ */
+function findUnclosedFenceStart(slice) {
+  let openStart = -1;
+  let offset = 0;
+  const lines = slice.split('\n');
+
+  for (const line of lines) {
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith('```')) {
+      openStart = openStart === -1 ? offset : -1;
+    }
+    offset += line.length + 1;
+  }
+
+  return openStart;
+}
+
+/**
  * Finds a clean split index <= limit prioritizing paragraph, line, and word boundaries.
  * @param {string} remaining
  * @param {number} limit
@@ -191,26 +211,25 @@ export function collapseExcessiveNewlines(text) {
 }
 
 /**
- * Sanitizes AI output and splits it safely into Discord messages (max 2000 chars each)
- * while preserving fenced code blocks across chunks.
+ * Splits Markdown text into mention-safe chunks of at most `maxLen` characters without
+ * breaking fenced code blocks (` ``` `) in the middle whenever a block fits in `maxLen`.
  *
  * @param {string} rawText
- * @param {number} [maxLength]
+ * @param {number} [maxLen]
  * @returns {string[]}
  */
-export function formatDiscordAiChunks(rawText, maxLength = DISCORD_MAX_MESSAGE_LENGTH) {
-  const sanitized = collapseExcessiveNewlines(
-    formatDiscordMaskedLinks(sanitizeAiMentions(rawText))
-  ).trim();
+export function splitMarkdownSafe(rawText, maxLen = DISCORD_MAX_MESSAGE_LENGTH) {
+  const sanitized = sanitizeAiMentions(rawText).trim();
   if (!sanitized) {
     return [];
   }
 
-  if (sanitized.length <= maxLength) {
+  const safeMax = Math.max(40, maxLen);
+  if (sanitized.length <= safeMax) {
     return [sanitized];
   }
 
-  const budget = Math.min(SAFE_CHUNK_BUDGET, Math.max(50, maxLength - 20));
+  const budget = Math.min(safeMax - 20, Math.max(40, Math.floor(safeMax * 0.96)));
   const chunks = [];
   let remaining = sanitized;
   let carriedFence = null;
@@ -219,7 +238,7 @@ export function formatDiscordAiChunks(rawText, maxLength = DISCORD_MAX_MESSAGE_L
     const prefix = carriedFence ? `${carriedFence}\n` : '';
     const available = Math.max(20, budget - prefix.length);
 
-    if (prefix.length + remaining.length <= maxLength) {
+    if (prefix.length + remaining.length <= safeMax) {
       const finalChunk = `${prefix}${remaining}`.trim();
       if (finalChunk) {
         chunks.push(finalChunk);
@@ -227,11 +246,26 @@ export function formatDiscordAiChunks(rawText, maxLength = DISCORD_MAX_MESSAGE_L
       break;
     }
 
-    const splitIdx = findSafeSplitIndex(remaining, available);
-    let body = remaining.slice(0, splitIdx).trimEnd();
+    let splitIdx = findSafeSplitIndex(remaining, available);
+    let candidate = remaining.slice(0, splitIdx);
+
+    // If we're not already inside a carried fence and splitIdx lands inside an open ``` block,
+    // prefer splitting right BEFORE that block so the code block remains completely intact.
+    if (carriedFence === null) {
+      const unclosedAt = findUnclosedFenceStart(candidate);
+      if (unclosedAt > 0) {
+        const closingIdx = remaining.indexOf('\n```', unclosedAt);
+        const blockFitsAlone = closingIdx !== -1 && closingIdx + 4 - unclosedAt <= safeMax;
+        if (blockFitsAlone || remaining.slice(0, unclosedAt).trim().length > 0) {
+          splitIdx = unclosedAt;
+          candidate = remaining.slice(0, splitIdx);
+        }
+      }
+    }
+
+    let body = candidate.trimEnd();
     remaining = remaining.slice(splitIdx).replace(/^\n+/, '');
 
-    // If trimming end removed everything (e.g., whitespace-only slice), force progress safely.
     if (!body && remaining.length > 0) {
       body = remaining.slice(0, available);
       remaining = remaining.slice(available);
@@ -248,11 +282,29 @@ export function formatDiscordAiChunks(rawText, maxLength = DISCORD_MAX_MESSAGE_L
 
     const finalChunk = chunk.trim();
     if (finalChunk) {
-      chunks.push(finalChunk.slice(0, maxLength));
+      chunks.push(finalChunk.slice(0, safeMax));
     }
   }
 
   return chunks;
+}
+
+/**
+ * Sanitizes AI output and splits it safely into Discord messages (max 2000 chars each)
+ * while preserving fenced code blocks across chunks.
+ *
+ * @param {string} rawText
+ * @param {number} [maxLength]
+ * @returns {string[]}
+ */
+export function formatDiscordAiChunks(rawText, maxLength = DISCORD_MAX_MESSAGE_LENGTH) {
+  const formatted = collapseExcessiveNewlines(
+    formatDiscordMaskedLinks(sanitizeAiMentions(rawText))
+  ).trim();
+  if (!formatted) {
+    return [];
+  }
+  return splitMarkdownSafe(formatted, maxLength);
 }
 
 /**

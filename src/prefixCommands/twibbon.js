@@ -1,5 +1,6 @@
 import { AttachmentBuilder } from 'discord.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
+import { t } from '../utils/i18n.js';
 import { resolvePrefix } from '../utils/prefixParser.js';
 import {
   TWIBBON_RESULT_FILENAME,
@@ -66,7 +67,7 @@ export async function processTwibbonCommand(message, rawUrl, context = {}) {
 
   if (!rawUrl || !rawUrl.trim()) {
     await sendReplySafe(message, {
-      content: `❌ Masukkan URL frame twibbon. Format: \`${prefix}twb <url_frame>\` sambil melampirkan 1 foto (JPG/PNG/WEBP).`,
+      content: t('commands.twibbon.missingUrl', { prefix }),
     });
     return true;
   }
@@ -83,13 +84,13 @@ export async function processTwibbonCommand(message, rawUrl, context = {}) {
   const attachments = toAttachmentArray(message?.attachments);
   if (attachments.length === 0) {
     await sendReplySafe(message, {
-      content: `❌ Kamu lupa melampirkan foto! Kirim \`${prefix}twb <url_frame>\` disertai 1 file gambar (JPG/PNG/WEBP).`,
+      content: t('commands.twibbon.missingAttachment', { prefix }),
     });
     return true;
   }
   if (attachments.length > 1) {
     await sendReplySafe(message, {
-      content: `❌ Lampirkan hanya **1 foto** (JPG/PNG/WEBP) bersama perintah \`${prefix}twb <url_frame>\`.`,
+      content: t('commands.twibbon.tooManyAttachments', { prefix }),
     });
     return true;
   }
@@ -104,7 +105,7 @@ export async function processTwibbonCommand(message, rawUrl, context = {}) {
   }
 
   const statusMessage = await sendReplySafe(message, {
-    content: 'Sedang memproses twibbon...',
+    content: t('commands.twibbon.processing'),
   });
 
   try {

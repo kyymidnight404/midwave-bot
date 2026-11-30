@@ -2,6 +2,7 @@ import { MessageFlags, SlashCommandBuilder } from 'discord.js';
 import { COLORS } from '../config/colors.js';
 import { getEmoji } from '../config/emojis.js';
 import { buildErrorEmbed, createBaseEmbed } from '../utils/embeds.js';
+import { t } from '../utils/i18n.js';
 import { evaluateMathExpression, MATH_MAX_LENGTH } from '../utils/mathEvaluator.js';
 
 export const data = new SlashCommandBuilder()
@@ -46,7 +47,7 @@ export async function execute(interaction) {
     await interaction.reply({
       embeds: [
         buildErrorEmbed(
-          error instanceof Error ? error.message : 'Ekspresi matematika tidak valid.',
+          error instanceof Error ? error.message : t('commands.math.invalidExpression'),
           `${getEmoji('calculator')} Midwave Math`,
         ),
       ],

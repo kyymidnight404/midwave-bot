@@ -187,7 +187,7 @@ describe('BMKG Weather Service & Command (!weather / /weather)', () => {
     });
 
     const embedJson = buildWeatherEmbed(data, { includeThumbnail: true }).toJSON();
-    assert.equal(embedJson.footer, undefined);
+    assert.equal(embedJson.footer?.text, 'Midwave • Sumber: BMKG');
     assert.equal(embedJson.timestamp, undefined);
     assert.equal(embedJson.thumbnail?.url, 'attachment://weather.png');
     assert.match(embedJson.title, /Jakarta Pusat/);
@@ -223,7 +223,7 @@ describe('BMKG Weather Service & Command (!weather / /weather)', () => {
       const finalPayload = replies[0].payload;
       const embedJson = finalPayload.embeds[0].toJSON();
       assert.equal(embedJson.thumbnail?.url, 'attachment://weather.png');
-      assert.equal(embedJson.footer, undefined);
+      assert.equal(embedJson.footer?.text, 'Midwave • Sumber: BMKG');
       assert.ok(finalPayload.files.some((f) => f.name === 'weather.png'));
     } finally {
       app.shutdown();

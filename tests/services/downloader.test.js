@@ -758,12 +758,13 @@ describe('Downloader — Discord Commands (/media action:download & !download) &
     assert.equal(edits[0].payload.content, `${EMOJIS.loading} YouTube · Downloading...`);
 
     const finalPayload = edits[1].payload;
-    assert.equal(finalPayload.embeds, undefined);
+    assert.equal(finalPayload.embeds?.length, 1);
     assert.deepEqual(finalPayload.allowedMentions, DOWNLOAD_SAFE_MENTION_OPTIONS);
     assert.equal(finalPayload.files.length, 1);
     assert.equal(finalPayload.files[0].name, 'youtube_video.mp4');
     assert.equal(finalPayload.files[0].attachment, mediaPath);
-    assert.equal(finalPayload.content, `${EMOJIS.success} @Midwave · YouTube\n\nDemo Video · MP4 · 16 B`);
+    assert.equal(finalPayload.embeds[0].data.description, `${EMOJIS.success} @Midwave · YouTube\n\nDemo Video · MP4 · 16 B`);
+    assert.equal(finalPayload.embeds[0].data.footer?.text, 'Midwave • Sumber: yt-dlp');
 
     await assert.rejects(fs.stat(jobDir));
   });
@@ -805,13 +806,14 @@ describe('Downloader — Discord Commands (/media action:download & !download) &
       });
 
       const tiktokPayload = tiktokInteraction.getEvents().filter((e) => e.type === 'editReply').at(-1).payload;
-      assert.equal(tiktokPayload.embeds, undefined);
+      assert.equal(tiktokPayload.embeds?.length, 1);
       assert.equal(tiktokPayload.files.length, 1);
       assert.equal(tiktokPayload.files[0].name, 'tiktok_video.mp4');
       assert.equal(
-        tiktokPayload.content,
+        tiktokPayload.embeds[0].data.description,
         `${EMOJIS.success} @creator · TikTok\n\n#trending #foryou · MP4 · 392.2 KB`,
       );
+      assert.equal(tiktokPayload.embeds[0].data.footer?.text, 'Midwave • Sumber: yt-dlp');
 
       const igInteraction = createMockDownloadInteraction({
         url: 'https://www.instagram.com/reel/Cop84x6u7CP/',
@@ -842,13 +844,14 @@ describe('Downloader — Discord Commands (/media action:download & !download) &
       });
 
       const igPayload = igInteraction.getEvents().filter((e) => e.type === 'editReply').at(-1).payload;
-      assert.equal(igPayload.embeds, undefined);
+      assert.equal(igPayload.embeds?.length, 1);
       assert.equal(igPayload.files.length, 1);
       assert.equal(igPayload.files[0].name, 'instagram_video.mp4');
       assert.equal(
-        igPayload.content,
+        igPayload.embeds[0].data.description,
         `${EMOJIS.success} @username · Instagram\n\nOriginal video title · MP4 · 2.4 MB`,
       );
+      assert.equal(igPayload.embeds[0].data.footer?.text, 'Midwave • Sumber: yt-dlp');
     } finally {
       await fs.rm(jobDir, { recursive: true, force: true });
     }

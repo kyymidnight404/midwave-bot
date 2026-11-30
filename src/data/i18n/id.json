@@ -1,0 +1,61 @@
+{
+  "common": {
+    "error": {
+      "generic": "Terjadi kesalahan internal. Silakan coba beberapa saat lagi.",
+      "cannotProcess": "Tidak Dapat Diproses",
+      "missingPermissions": "Bot tidak memiliki izin yang diperlukan di channel ini.",
+      "invalidInput": "Input tidak valid."
+    },
+    "success": {
+      "done": "Berhasil"
+    },
+    "labels": {
+      "source": "Sumber",
+      "page": "Halaman"
+    }
+  },
+  "commands": {
+    "afk": {
+      "saveError": "Gagal menyimpan status AFK saat ini. Silakan coba lagi."
+    },
+    "ai": {
+      "resetSuccess": "Riwayat percakapan sementara kamu di channel ini telah dihapus dari RAM. Pertanyaan berikutnya akan memulai sesi baru.",
+      "resetEmpty": "Tidak ada riwayat percakapan aktif untukmu di channel ini (riwayat sementara otomatis terhapus setelah 15 menit tidak aktif).",
+      "resetTitle": "Riwayat Percakapan Dihapus",
+      "emptyResponse": "Gemini AI tidak mengembalikan jawaban yang dapat ditampilkan. Coba ajukan ulang pertanyaanmu.",
+      "sendError": "Gagal mengirim jawaban ke channel Discord. Pastikan bot memiliki izin mengirim pesan.",
+      "fullResponseAttached": "Full response attached."
+    },
+    "weather": {
+      "missingLocation": "Masukkan nama lokasi di Indonesia. Contoh: `!weather Jakarta` atau `!weather Kemayoran, Jakarta`.",
+      "fetchError": "Gagal mengambil data cuaca dari BMKG saat ini. Silakan coba beberapa saat lagi."
+    },
+    "anime": {
+      "internalError": "Terjadi kesalahan internal saat memproses pencarian anime. Silakan coba lagi."
+    },
+    "math": {
+      "invalidExpression": "Ekspresi matematika tidak valid."
+    },
+    "twibbon": {
+      "frameNotFound": "Template frame `{frameId}` tidak ditemukan.",
+      "invalidPhoto": "Foto tidak valid.",
+      "renderError": "Gagal memproses twibbon. Silakan coba lagi.",
+      "success": "Twibbon **{frameName}** berhasil dibuat!",
+      "processing": "Sedang memproses twibbon...",
+      "missingUrl": "❌ Masukkan URL frame twibbon. Format: `{prefix}twb <url_frame>` sambil melampirkan 1 foto (JPG/PNG/WEBP).",
+      "missingAttachment": "❌ Kamu lupa melampirkan foto! Kirim `{prefix}twb <url_frame>` disertai 1 file gambar (JPG/PNG/WEBP).",
+      "tooManyAttachments": "❌ Lampirkan hanya **1 foto** (JPG/PNG/WEBP) bersama perintah `{prefix}twb <url_frame>`."
+    },
+    "about": {
+      "description": "Bot Discord serbaguna dengan asisten AI, downloader media, utilitas, dan mini-games.",
+      "footer": "Midwave • Dibuat untuk komunitasmu"
+    },
+    "games": {
+      "accept": "Terima",
+      "decline": "Tolak",
+      "join": "Gabung",
+      "startQuiz": "Start Quiz",
+      "soloMode": "Solo Mode"
+    }
+  }
+}
