@@ -14,7 +14,7 @@ export const TWIBBON_MAX_REDIRECTS = 5;
 export const TWIBBON_RESULT_FILENAME = 'twibbon-result.png';
 
 const TWIBBONIZE_CDN_PNG_REGEX =
-  /https:\/\/(?:assets|cdn|media|images|storage)\.twibbonize\.com\/[^\s"'<>\\]+\.png(?:\?[^\s"'<>\\]*)?/gi;
+  /https:\/\/(?:assets|cdn|frame\.cdn|media|images|storage)\.twibbonize\.com\/[^\s"'<>\\]+\.png(?:\?[^\s"'<>\\]*)?/gi;
 const TWIBBONIZE_ANY_PNG_REGEX =
   /https:\/\/(?:[a-z0-9-]+\.)*twibbonize\.com\/[^\s"'<>\\]+\.png(?:\?[^\s"'<>\\]*)?/gi;
 const TWIBBONIZE_MANUAL_FALLBACK_MSG =
@@ -31,14 +31,29 @@ const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 /**
- * Checks whether a hostname belongs to `twibbonize.com`.
+ * Checks whether a hostname is a Twibbonize campaign web host (`twibbonize.com` or `www.twibbonize.com`).
  *
  * @param {string} hostname
  * @returns {boolean}
  */
-export function isTwibbonizeHost(hostname) {
+export function isTwibbonizeCampaignHost(hostname) {
   const host = String(hostname ?? '').toLowerCase();
-  return host === 'twibbonize.com' || host.endsWith('.twibbonize.com');
+  return host === 'twibbonize.com' || host === 'www.twibbonize.com';
+}
+
+/**
+ * Checks whether a URL should be scraped as a Twibbonize HTML campaign page.
+ * Returns `false` for CDN subdomains (like `frame.cdn.twibbonize.com`) and direct image files.
+ *
+ * @param {string} hostname
+ * @param {string} pathname
+ * @returns {boolean}
+ */
+export function shouldScrapeTwibbonizePage(hostname, pathname = '') {
+  if (!isTwibbonizeCampaignHost(hostname)) {
+    return false;
+  }
+  return !/\.(png|jpe?g|webp)$/i.test(String(pathname ?? ''));
 }
 
 /**
@@ -104,7 +119,7 @@ export async function safeAxiosRequest(rawUrl, options = {}) {
             ? 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8'
             : 'image/png,image/webp,image/*,*/*;q=0.8',
         'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
-        Referer: isTwibbonizeHost(hostname) ? 'https://www.twibbonize.com/' : `${urlObj.origin}/`,
+        Referer: isTwibbonizeCampaignHost(hostname) ? 'https://www.twibbonize.com/' : `${urlObj.origin}/`,
         'Cache-Control': 'no-cache',
       },
       validateStatus: (status) => status >= 200 && status < 400,
@@ -222,10 +237,10 @@ function assertPngContentType(headers) {
  * @returns {Promise<string>}
  */
 export async function resolveFrameUrl(rawUrl, options = {}) {
-  const { normalizedUrl, hostname } = validateSafeTwibbonUrl(rawUrl);
+  const { normalizedUrl, hostname, urlObj } = validateSafeTwibbonUrl(rawUrl);
   let targetPngUrl = normalizedUrl;
 
-  if (isTwibbonizeHost(hostname)) {
+  if (!/\.png$/i.test(urlObj.pathname) && shouldScrapeTwibbonizePage(hostname, urlObj.pathname)) {
     let pageRes;
     try {
       pageRes = await safeAxiosRequest(normalizedUrl, {

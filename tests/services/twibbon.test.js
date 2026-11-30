@@ -134,6 +134,16 @@ describe('Auto-Twibbon (!twb) Feature', () => {
           err.response = { status: 403 };
           throw err;
         }
+        if (config.url === 'https://frame.cdn.twibbonize.com/contoh.png' && config.method === 'HEAD') {
+          return {
+            status: 200,
+            headers: { 'content-type': 'image/png' },
+            data: Buffer.alloc(0),
+          };
+        }
+        if (config.url === 'https://frame.cdn.twibbonize.com/contoh.png' && config.method === 'GET') {
+          throw new Error('Scraper must NOT be invoked for direct .png URLs on frame.cdn.twibbonize.com');
+        }
         if (config.url === 'https://assets.twibbonize.com/f/frame99.png' && config.method === 'HEAD') {
           return {
             status: 200,
@@ -167,6 +177,12 @@ describe('Auto-Twibbon (!twb) Feature', () => {
     assert.equal(capturedHeaders?.Referer, 'https://www.twibbonize.com/');
     assert.ok(capturedHeaders?.['Accept-Language']);
     assert.ok(capturedHeaders?.['User-Agent']);
+
+    const directFrameCdn = await resolveFrameUrl('https://frame.cdn.twibbonize.com/contoh.png', {
+      axiosInstance: mockAxios,
+      lookupFn: publicLookup,
+    });
+    assert.equal(directFrameCdn, 'https://frame.cdn.twibbonize.com/contoh.png');
 
     await assert.rejects(
       () =>
