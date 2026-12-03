@@ -89,7 +89,7 @@ export async function renderAndReplyQc(interaction, { rawText, timestamp, contex
       timestamp: timestamp ?? new Date(),
       timeZone: context.timeZone,
     });
-    const altText = `QC card untuk ${validatedText.slice(0, 60)}`;
+    const altText = `QC card untuk ${Array.from(validatedText).slice(0, 60).join('').toWellFormed()}`;
     const attachment = new AttachmentBuilder(pngBuffer, {
       name: QC_ATTACHMENT_NAME,
       description: altText,

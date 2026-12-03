@@ -281,6 +281,19 @@ describe('Brat Generator utility & /brat command', () => {
     assert.equal(attachment.attachment.readUInt32BE(20), BRAT_SIZE);
   });
 
+  it('does not split surrogate-pair emojis in attachment altText description', async () => {
+    const text = 'baru tanggal 3 uang 30jt ngalir kaya kedipan kelilipan 😭😭😭😭😭';
+    const interaction = createMockInteraction({ text });
+    await executeBrat(interaction, {
+      renderBratPng: () => PNG_SIGNATURE,
+    });
+
+    const events = interaction.getEvents();
+    const [attachment] = events[1].payload.files;
+    assert.equal(attachment.description.isWellFormed(), true);
+    assert.equal(attachment.description, `Brat card untuk ${text}`);
+  });
+
   it('replies ephemerally on whitespace input and sends clean error embed when rendering fails', async () => {
     const emptyInteraction = createMockInteraction({ text: '   ' });
     await executeBrat(emptyInteraction);

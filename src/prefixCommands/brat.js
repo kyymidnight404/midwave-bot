@@ -30,7 +30,7 @@ export async function execute(interaction, context = {}) {
   try {
     const renderer = context.renderBratPng ?? renderBratPngAsync;
     const pngBuffer = await renderer(rawText);
-    const altText = `Brat card untuk ${rawText.trim().slice(0, 60)}`;
+    const altText = `Brat card untuk ${Array.from(rawText.trim()).slice(0, 60).join('').toWellFormed()}`;
     const attachment = new AttachmentBuilder(pngBuffer, {
       name: BRAT_ATTACHMENT_NAME,
       description: altText,
