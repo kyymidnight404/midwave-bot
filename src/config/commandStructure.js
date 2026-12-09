@@ -77,7 +77,7 @@ export const commandStructure = {
       help: {
         category: 'general',
         visibility: 'admin',
-        usage: 'addmember user:@user roblox:<username> [notes]',
+        usage: 'addmember user:@user roblox:<username> role:<owner|admin|warga_ra> [notes]',
         description: 'Daftarkan anggota ke website RestArea (Admin)',
       },
       options: [
@@ -94,6 +94,17 @@ export const commandStructure = {
           required: true,
           minLength: 3,
           maxLength: 20,
+        },
+        {
+          name: 'role',
+          description: 'Role anggota di komunitas RestArea',
+          type: 'string',
+          required: true,
+          choices: [
+            { name: 'Owner', value: 'owner' },
+            { name: 'Admin', value: 'admin' },
+            { name: 'Warga RA', value: 'warga_ra' },
+          ],
         },
         {
           name: 'notes',

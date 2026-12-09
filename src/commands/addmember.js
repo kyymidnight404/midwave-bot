@@ -4,6 +4,7 @@ import {
   createRestAreaMember,
   fetchRobloxPreview,
   getRestAreaConfig,
+  RESTAREA_ROLES,
   ROBLOX_USERNAME_REGEX,
 } from '../services/restareaService.js';
 import { buildErrorEmbed, buildSuccessEmbed } from '../utils/embeds.js';
@@ -29,7 +30,8 @@ export function hasRestAreaAdminAccess(interaction, env = process.env) {
 }
 
 /**
- * Handles `/addmember user:<@user> roblox:<username> [notes]` to register a member on RestArea.
+ * Handles `/addmember user:<@user> roblox:<username> role:<owner|admin|warga_ra> [notes]`
+ * to register a member on RestArea.
  *
  * @param {import('discord.js').ChatInputCommandInteraction} interaction
  */
@@ -68,7 +70,10 @@ export async function execute(interaction) {
     );
   }
 
+  const roleRaw = interaction.options.getString('role', true);
+  const role = Object.hasOwn(RESTAREA_ROLES, roleRaw) ? roleRaw : 'warga_ra';
   const notesRaw = interaction.options.getString('notes', false)?.trim() || null;
+
   const config = getRestAreaConfig();
   if (!config.apiUrl || !config.apiKey) {
     return replyEphemeral(
@@ -80,8 +85,15 @@ export async function execute(interaction) {
 
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-  const preview = await fetchRobloxPreview(config.apiUrl, robloxRaw);
+  const [preview, guildMember] = await Promise.all([
+    fetchRobloxPreview(config.apiUrl, robloxRaw),
+    interaction.guild?.members?.fetch?.(targetUser.id).catch(() => null),
+  ]);
+
   const robloxUsername = preview?.username || robloxRaw;
+  const joinedServerAt = guildMember?.joinedAt
+    ? guildMember.joinedAt.toISOString()
+    : null;
   const discordAvatarUrl = targetUser.displayAvatarURL({
     extension: 'png',
     size: 256,
@@ -95,6 +107,8 @@ export async function execute(interaction) {
     robloxUsername,
     robloxUserId: preview?.robloxUserId ?? null,
     guildId: interaction.guildId,
+    role,
+    joinedServerAt,
     notes: notesRaw,
     addedByDiscordId: interaction.user.id,
     addedByUsername: interaction.user.username,
@@ -109,6 +123,7 @@ export async function execute(interaction) {
   const lines = [
     `**Discord:** <@${targetUser.id}> (\`@${targetUser.username}\`)`,
     `**Roblox:** \`${robloxUsername}\``,
+    `**Role:** \`${RESTAREA_ROLES[role]}\``,
     `**Direktori:** ${config.apiUrl}/members`,
   ];
   if (notesRaw) {

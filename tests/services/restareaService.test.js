@@ -14,6 +14,8 @@ const BASE_PAYLOAD = {
   robloxUsername: 'kyymidnight',
   robloxUserId: '12345',
   guildId: '987654321098765432',
+  role: 'owner',
+  joinedServerAt: '2026-01-15T10:00:00.000Z',
   notes: 'Anggota baru',
   addedByDiscordId: '111111111111111111',
   addedByUsername: 'admin1',
@@ -82,6 +84,8 @@ describe('restareaService', () => {
     assert.equal(capturedHeaders['x-api-key'], 'secret_key_value');
     assert.equal(capturedBody.discordId, '1271411215997997175');
     assert.equal(capturedBody.robloxUsername, 'kyymidnight');
+    assert.equal(capturedBody.role, 'owner');
+    assert.equal(capturedBody.joinedServerAt, '2026-01-15T10:00:00.000Z');
   });
 
   it('maps 409 discord_id_exists and roblox_username_exists clearly', async () => {

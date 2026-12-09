@@ -3,6 +3,11 @@ const API_TIMEOUT_MS = 8000;
 
 export const ROBLOX_USERNAME_REGEX = /^[A-Za-z0-9_]{3,20}$/;
 export const NOTES_MAX_LENGTH = 500;
+export const RESTAREA_ROLES = Object.freeze({
+  owner: 'Owner',
+  admin: 'Admin',
+  warga_ra: 'Warga RA',
+});
 
 /**
  * Reads RestArea website integration settings from environment variables.
@@ -117,6 +122,10 @@ export async function createRestAreaMember(payload, options = {}) {
       ? payload.notes.trim().slice(0, NOTES_MAX_LENGTH)
       : null;
 
+  const role = Object.hasOwn(RESTAREA_ROLES, String(payload?.role || ''))
+    ? String(payload.role)
+    : 'warga_ra';
+
   const body = {
     discordId: String(payload.discordId),
     discordUsername: String(payload.discordUsername).slice(0, 64),
@@ -127,6 +136,8 @@ export async function createRestAreaMember(payload, options = {}) {
     robloxUsername,
     robloxUserId: payload.robloxUserId ? String(payload.robloxUserId) : null,
     guildId: String(payload.guildId),
+    role,
+    joinedServerAt: payload.joinedServerAt ? String(payload.joinedServerAt) : null,
     notes,
     addedByDiscordId: String(payload.addedByDiscordId),
     addedByUsername: String(payload.addedByUsername).slice(0, 64),
