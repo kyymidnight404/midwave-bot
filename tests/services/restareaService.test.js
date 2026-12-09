@@ -2,8 +2,10 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createRestAreaMember,
+  deleteRestAreaMember,
   fetchRobloxPreview,
   getRestAreaConfig,
+  updateRestAreaMember,
 } from '../../src/services/restareaService.js';
 
 const BASE_PAYLOAD = {
@@ -129,5 +131,61 @@ describe('restareaService', () => {
       async () => new Response(null, { status: 502 }),
     );
     assert.equal(preview, null);
+  });
+
+  it('sends PATCH /api/members/:discordId and maps 404/409 in updateRestAreaMember', async () => {
+    let capturedUrl = '';
+    let capturedMethod = '';
+    const okRes = await updateRestAreaMember(
+      '1271411215997997175',
+      {
+        role: 'admin',
+        robloxUsername: 'NewName',
+        updatedByDiscordId: '111111111111111111',
+        updatedByUsername: 'admin1',
+      },
+      {
+        env: VALID_ENV,
+        fetchImpl: async (url, init) => {
+          capturedUrl = url;
+          capturedMethod = init.method;
+          return new Response(
+            JSON.stringify({ discordUsername: 'kyymidnight', role: 'admin', robloxUsername: 'NewName' }),
+            { status: 200 },
+          );
+        },
+      },
+    );
+    assert.equal(okRes.ok, true);
+    assert.equal(capturedMethod, 'PATCH');
+    assert.equal(capturedUrl, 'https://restarea-peach.vercel.app/api/members/1271411215997997175');
+
+    const notFoundRes = await updateRestAreaMember(
+      '1271411215997997175',
+      { role: 'admin', updatedByDiscordId: '111111111111111111', updatedByUsername: 'admin1' },
+      {
+        env: VALID_ENV,
+        fetchImpl: async () => new Response(JSON.stringify({ error: 'member_not_found' }), { status: 404 }),
+      },
+    );
+    assert.equal(notFoundRes.ok, false);
+    assert.equal(notFoundRes.code, 'member_not_found');
+  });
+
+  it('sends DELETE /api/members/:discordId in deleteRestAreaMember', async () => {
+    let capturedMethod = '';
+    const delRes = await deleteRestAreaMember(
+      '1271411215997997175',
+      { deletedByDiscordId: '111111111111111111', deletedByUsername: 'admin1' },
+      {
+        env: VALID_ENV,
+        fetchImpl: async (_url, init) => {
+          capturedMethod = init.method;
+          return new Response(JSON.stringify({ deleted: true }), { status: 200 });
+        },
+      },
+    );
+    assert.equal(delRes.ok, true);
+    assert.equal(capturedMethod, 'DELETE');
   });
 });
