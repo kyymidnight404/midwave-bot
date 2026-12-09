@@ -68,6 +68,43 @@ export const commandStructure = {
       ],
     },
     {
+      name: 'addmember',
+      description: 'Daftarkan anggota Discord & Roblox ke website RestArea',
+      enabled: true,
+      type: 'standalone',
+      handler: 'addmember',
+      defaultMemberPermissions: PermissionFlagsBits.Administrator,
+      help: {
+        category: 'general',
+        visibility: 'admin',
+        usage: 'addmember user:@user roblox:<username> [notes]',
+        description: 'Daftarkan anggota ke website RestArea (Admin)',
+      },
+      options: [
+        {
+          name: 'user',
+          description: 'Member Discord yang ingin didaftarkan',
+          type: 'user',
+          required: true,
+        },
+        {
+          name: 'roblox',
+          description: 'Username Roblox anggota (3–20 karakter huruf/angka/underscore)',
+          type: 'string',
+          required: true,
+          minLength: 3,
+          maxLength: 20,
+        },
+        {
+          name: 'notes',
+          description: 'Catatan admin opsional (maksimal 500 karakter)',
+          type: 'string',
+          required: false,
+          maxLength: 500,
+        },
+      ],
+    },
+    {
       name: 'ai',
       description: 'Tanya apa saja ke Midwave AI — cerdas, ringkas, dan kontekstual',
       enabled: true,

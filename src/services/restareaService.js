@@ -1,0 +1,171 @@
+const ROBLOX_TIMEOUT_MS = 3000;
+const API_TIMEOUT_MS = 8000;
+
+export const ROBLOX_USERNAME_REGEX = /^[A-Za-z0-9_]{3,20}$/;
+export const NOTES_MAX_LENGTH = 500;
+
+/**
+ * Reads RestArea website integration settings from environment variables.
+ *
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {{ apiUrl: string, apiKey: string, adminRoleId: string }}
+ */
+export function getRestAreaConfig(env = process.env) {
+  const apiUrl = String(env.WEBSITE_API_URL || '').trim().replace(/\/+$/, '');
+  const apiKey = String(env.WEBSITE_API_KEY || '').trim();
+  const adminRoleId = String(env.RESTAREA_ADMIN_ROLE_ID || '').trim();
+  return { apiUrl, apiKey, adminRoleId };
+}
+
+/**
+ * Best-effort lookup of a Roblox user avatar and canonical username via RestArea.
+ * Never throws so registration still works if Roblox upstream is slow or down.
+ *
+ * @param {string} apiUrl
+ * @param {string} username
+ * @param {typeof fetch} [fetchImpl]
+ * @returns {Promise<{ robloxUserId: string, username: string, imageUrl: string } | null>}
+ */
+export async function fetchRobloxPreview(apiUrl, username, fetchImpl = fetch) {
+  const baseUrl = String(apiUrl || '').trim().replace(/\/+$/, '');
+  if (!baseUrl || !ROBLOX_USERNAME_REGEX.test(String(username || '').trim())) {
+    return null;
+  }
+
+  try {
+    const res = await fetchImpl(
+      `${baseUrl}/api/roblox-avatar?username=${encodeURIComponent(username.trim())}`,
+      {
+        method: 'GET',
+        signal: AbortSignal.timeout(ROBLOX_TIMEOUT_MS),
+      },
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.robloxUserId || !data?.username || !data?.imageUrl) return null;
+    return {
+      robloxUserId: String(data.robloxUserId),
+      username: String(data.username),
+      imageUrl: String(data.imageUrl),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function mapApiErrorMessage(status, errorCode) {
+  if (status === 401 || errorCode === 'unauthorized') {
+    return 'Autentikasi ke website RestArea gagal (`401`). Periksa `WEBSITE_API_KEY` di environment bot.';
+  }
+  if (errorCode === 'discord_id_exists') {
+    return 'Akun Discord tersebut sudah terdaftar di website RestArea.';
+  }
+  if (errorCode === 'roblox_username_exists') {
+    return 'Username Roblox tersebut sudah digunakan oleh anggota lain di RestArea.';
+  }
+  if (status === 409 || errorCode === 'conflict') {
+    return 'Data anggota konflik dengan entri yang sudah ada di RestArea.';
+  }
+  if (status === 400 || errorCode === 'validation_failed') {
+    return 'Data yang dikirim tidak lolos validasi website RestArea. Pastikan username Roblox & avatar valid.';
+  }
+  return `Website RestArea mengembalikan error (${status}). Coba lagi beberapa saat lagi.`;
+}
+
+/**
+ * Sends a member creation request to `POST /api/members` on the RestArea website.
+ *
+ * @param {{
+ *   discordId: string,
+ *   discordUsername: string,
+ *   discordGlobalName?: string | null,
+ *   discordAvatarUrl: string,
+ *   robloxUsername: string,
+ *   robloxUserId?: string | null,
+ *   guildId: string,
+ *   notes?: string | null,
+ *   addedByDiscordId: string,
+ *   addedByUsername: string,
+ * }} payload
+ * @param {{ env?: NodeJS.ProcessEnv, fetchImpl?: typeof fetch }} [options]
+ */
+export async function createRestAreaMember(payload, options = {}) {
+  const { env = process.env, fetchImpl = fetch } = options;
+  const config = getRestAreaConfig(env);
+
+  if (!config.apiUrl || !config.apiKey) {
+    return {
+      ok: false,
+      code: 'not_configured',
+      message:
+        'Integrasi RestArea belum dikonfigurasi. Isi `WEBSITE_API_URL` dan `WEBSITE_API_KEY` di `.env` / panel hosting.',
+    };
+  }
+
+  const robloxUsername = String(payload?.robloxUsername || '').trim();
+  if (!ROBLOX_USERNAME_REGEX.test(robloxUsername)) {
+    return {
+      ok: false,
+      code: 'invalid_username',
+      message:
+        'Username Roblox tidak valid. Gunakan 3–20 karakter huruf, angka, atau underscore (`_`).',
+    };
+  }
+
+  const notes =
+    typeof payload?.notes === 'string' && payload.notes.trim().length > 0
+      ? payload.notes.trim().slice(0, NOTES_MAX_LENGTH)
+      : null;
+
+  const body = {
+    discordId: String(payload.discordId),
+    discordUsername: String(payload.discordUsername).slice(0, 64),
+    discordGlobalName: payload.discordGlobalName
+      ? String(payload.discordGlobalName).slice(0, 64)
+      : null,
+    discordAvatarUrl: String(payload.discordAvatarUrl),
+    robloxUsername,
+    robloxUserId: payload.robloxUserId ? String(payload.robloxUserId) : null,
+    guildId: String(payload.guildId),
+    notes,
+    addedByDiscordId: String(payload.addedByDiscordId),
+    addedByUsername: String(payload.addedByUsername).slice(0, 64),
+  };
+
+  try {
+    const res = await fetchImpl(`${config.apiUrl}/api/members`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': config.apiKey,
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+
+    let json = null;
+    try {
+      json = await res.json();
+    } catch {
+      json = null;
+    }
+
+    if (res.ok) {
+      return { ok: true, data: json };
+    }
+
+    const code = json?.error || 'upstream_error';
+    return {
+      ok: false,
+      code,
+      message: mapApiErrorMessage(res.status, code),
+    };
+  } catch {
+    return {
+      ok: false,
+      code: 'upstream_error',
+      message:
+        'Gagal menghubungi server website RestArea. Pastikan `WEBSITE_API_URL` dapat diakses dan coba lagi.',
+    };
+  }
+}
