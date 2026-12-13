@@ -154,6 +154,15 @@ describe('Daily Absen & Streak Feature', () => {
     });
     assert.equal(pngWithoutAvatar.subarray(0, 4).toString('hex'), '89504e47');
 
+    const pngThousandStreak = await renderAbsenBanner({
+      streak: 1000,
+      username: 'kyy',
+      avatarBuffer,
+    });
+    assert.equal(pngThousandStreak.subarray(0, 4).toString('hex'), '89504e47');
+    assert.equal(pngThousandStreak.readUInt32BE(16), 1024);
+    assert.equal(pngThousandStreak.readUInt32BE(20), 576);
+
     const canvas = createCanvas(200, 100);
     const ctx = canvas.getContext('2d');
     ctx.font = 'bold 28px sans-serif';
@@ -182,7 +191,11 @@ describe('Daily Absen & Streak Feature', () => {
     assert.equal(firstEvents.length, 2);
     assert.equal(firstEvents[0].type, 'deferReply');
     assert.equal(firstEvents[1].type, 'editReply');
-    assert.equal(firstEvents[1].payload.content, `${ABSEN_STREAK_EMOTE} absen berhasil dicatat!`);
+    const successEmbed = firstEvents[1].payload.embeds[0].toJSON();
+    assert.equal(successEmbed.description, `${ABSEN_STREAK_EMOTE} absen berhasil dicatat!`);
+    assert.equal(successEmbed.image?.url, `attachment://${ABSEN_ATTACHMENT_NAME}`);
+    assert.equal(successEmbed.color, 0x2563eb);
+    assert.ok(successEmbed.footer?.text?.includes('Streak 1 hari'));
     const [attachment] = firstEvents[1].payload.files;
     assert.ok(attachment instanceof AttachmentBuilder);
     assert.equal(attachment.name, ABSEN_ATTACHMENT_NAME);

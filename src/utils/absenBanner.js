@@ -94,27 +94,56 @@ export function truncateAbsenUsername(ctx, text, maxWidth) {
 function drawStreakInFireball(ctx, width, height, streak) {
   const streakText = String(streak);
   const digits = streakText.length;
-  const fontScale = digits <= 2 ? 0.118 : digits === 3 ? 0.095 : 0.076;
-  const fontSize = Math.round(height * fontScale);
-  const centerX = width * 0.233;
-  const centerY = height * 0.305;
+  const fontScale = digits === 1 ? 0.148 : digits === 2 ? 0.122 : digits === 3 ? 0.092 : 0.072;
+  let fontSize = Math.round(height * fontScale);
+  const maxFireWidth = width * 0.145;
 
   ctx.save();
-  ctx.font = `bold ${fontSize}px "${FONT_FAMILY}", sans-serif`;
+  ctx.lineJoin = 'round';
+  ctx.miterLimit = 2;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Warm orange outer glow to blend with the fireball illustration
-  ctx.shadowColor = 'rgba(255, 102, 0, 0.95)';
-  ctx.shadowBlur = Math.round(fontSize * 0.32);
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = Math.round(fontSize * 0.04);
+  ctx.font = `bold ${fontSize}px "${FONT_FAMILY}", sans-serif`;
+  while (fontSize > 20 && ctx.measureText(streakText).width > maxFireWidth) {
+    fontSize -= 2;
+    ctx.font = `bold ${fontSize}px "${FONT_FAMILY}", sans-serif`;
+  }
 
-  ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.06));
-  ctx.strokeStyle = 'rgba(194, 65, 12, 0.55)';
+  const centerX = width * 0.233;
+  const centerY = height * 0.308;
+  const extrudeX = Math.max(1, Math.round(fontSize * 0.02));
+  const extrudeY = Math.max(2, Math.round(fontSize * 0.055));
+
+  // Layer 1: Warm orange outer glow + drop shadow
+  ctx.shadowColor = 'rgba(217, 70, 0, 0.8)';
+  ctx.shadowBlur = Math.round(fontSize * 0.24);
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = Math.round(fontSize * 0.05);
+  ctx.lineWidth = Math.max(3, Math.round(fontSize * 0.16));
+  ctx.strokeStyle = '#EA580C';
   ctx.strokeText(streakText, centerX, centerY);
 
-  ctx.fillStyle = '#FFFFFF';
+  // Layer 2: 3D amber-gold extrusion body
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.lineWidth = Math.max(2, Math.round(fontSize * 0.12));
+  ctx.strokeStyle = '#F59E0B';
+  ctx.strokeText(streakText, centerX + extrudeX, centerY + extrudeY);
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillText(streakText, centerX + extrudeX, centerY + extrudeY);
+
+  // Layer 3: Glossy white front face
+  ctx.lineWidth = Math.max(1.5, Math.round(fontSize * 0.04));
+  ctx.strokeStyle = '#FBBF24';
+  ctx.strokeText(streakText, centerX, centerY);
+
+  const faceGradient = ctx.createLinearGradient(0, centerY - fontSize * 0.5, 0, centerY + fontSize * 0.5);
+  faceGradient.addColorStop(0, '#FFFFFF');
+  faceGradient.addColorStop(0.75, '#FFFBEB');
+  faceGradient.addColorStop(1, '#FEF3C7');
+  ctx.fillStyle = faceGradient;
   ctx.fillText(streakText, centerX, centerY);
   ctx.restore();
 }
@@ -185,7 +214,7 @@ export async function renderAbsenBanner({
   const pillY = Math.round(avatarCenterY - pillHeight / 2);
   const pillRadius = Math.round(pillHeight * 0.24);
   const textStartX = avatarCenterX + avatarRadius + Math.round(width * 0.018);
-  const pillRightPadding = Math.round(width * 0.028);
+  const pillRightPadding = 28;
   const maxPillRight = Math.round(width * 0.44);
   const maxTextWidth = Math.max(40, maxPillRight - textStartX - pillRightPadding);
 
@@ -194,9 +223,8 @@ export async function renderAbsenBanner({
   const displayName = truncateAbsenUsername(ctx, username, maxTextWidth);
   const measuredTextWidth = ctx.measureText(displayName).width;
 
-  const minPillWidth = Math.round(width * 0.16);
-  const desiredPillWidth = Math.ceil(textStartX - pillX + measuredTextWidth + pillRightPadding);
-  const pillWidth = Math.min(maxPillRight - pillX, Math.max(minPillWidth, desiredPillWidth));
+  const desiredPillWidth = Math.ceil((textStartX - pillX) + measuredTextWidth + pillRightPadding);
+  const pillWidth = Math.min(maxPillRight - pillX, desiredPillWidth);
 
   ctx.save();
   ctx.beginPath();
