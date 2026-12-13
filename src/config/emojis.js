@@ -147,6 +147,7 @@ export const EMOJI_KEY_MAP = Object.freeze(
 );
 
 const unavailableEmojiKeys = new Set();
+const resolvedEmojiIds = new Map();
 let validationStatus = {
   validated: false,
   availableCount: Object.keys(EMOJI_IDS).length,
@@ -183,7 +184,7 @@ export function getEmoji(key, options = {}) {
     return fallback;
   }
 
-  return EMOJIS[normalized] ?? fallback;
+  return `<:${EMOJI_NAMES[normalized]}:${resolvedEmojiIds.get(normalized) ?? EMOJI_IDS[normalized]}>`;
 }
 
 export function getComponentEmoji(key, options = {}) {
@@ -198,7 +199,7 @@ export function getComponentEmoji(key, options = {}) {
   }
 
   return {
-    id: EMOJI_IDS[normalized],
+    id: resolvedEmojiIds.get(normalized) ?? EMOJI_IDS[normalized],
     name: EMOJI_NAMES[normalized],
   };
 }
@@ -224,6 +225,7 @@ export function setEmojiAvailability(keyOrMap, available) {
 
 export function resetEmojiValidationCache() {
   unavailableEmojiKeys.clear();
+  resolvedEmojiIds.clear();
   validationStatus = {
     validated: false,
     availableCount: Object.keys(EMOJI_IDS).length,
@@ -240,9 +242,9 @@ export function getEmojiValidationStatus() {
 
 function extractFetchedEmojiCollections(fetched) {
   const ids = new Set();
-  const names = new Set();
+  const nameToId = new Map();
 
-  if (!fetched) return { ids, names };
+  if (!fetched) return { ids, nameToId };
 
   const items =
     typeof fetched.values === 'function'
@@ -253,11 +255,14 @@ function extractFetchedEmojiCollections(fetched) {
 
   for (const item of items) {
     if (!item || typeof item !== 'object') continue;
-    if (item.id) ids.add(String(item.id));
-    if (item.name) names.add(String(item.name).toLowerCase());
+    const itemId = item.id ? String(item.id) : null;
+    if (itemId) ids.add(itemId);
+    if (item.name && itemId && DISCORD_SNOWFLAKE_REGEX.test(itemId)) {
+      nameToId.set(String(item.name).toLowerCase(), itemId);
+    }
   }
 
-  return { ids, names };
+  return { ids, nameToId };
 }
 
 /**
@@ -274,16 +279,22 @@ export async function validateApplicationEmojis(client, options = {}) {
 
   try {
     const fetched = await fetcher.call(client.application.emojis);
-    const { ids, names } = extractFetchedEmojiCollections(fetched);
+    const { ids, nameToId } = extractFetchedEmojiCollections(fetched);
 
     unavailableEmojiKeys.clear();
+    resolvedEmojiIds.clear();
     const missingKeys = [];
 
     for (const key of Object.keys(EMOJI_IDS)) {
       const id = EMOJI_IDS[key];
       const name = EMOJI_NAMES[key];
-      const exists = ids.has(id) || names.has(name);
-      if (!exists) {
+      if (ids.has(id)) {
+        continue;
+      }
+      const liveId = nameToId.get(name);
+      if (liveId) {
+        resolvedEmojiIds.set(key, liveId);
+      } else {
         unavailableEmojiKeys.add(key);
         missingKeys.push(key);
       }

@@ -7,6 +7,7 @@ import { SOLO_SOCIAL_COMMANDS, TARGETED_SOCIAL_COMMANDS } from '../services/otak
 
 const COMMAND_ALIASES = Object.freeze({
   about: 'about',
+  absen: 'absen',
   afk: 'afk',
   ai: 'ai',
   anime: 'anime',
@@ -289,7 +290,7 @@ export function parsePrefixInvocation(content, { prefix = '!', userId = null, ga
     };
   }
 
-  if (commandName === 'feedback' || commandName === 'servers') {
+  if (commandName === 'feedback' || commandName === 'servers' || commandName === 'absen') {
     return { commandName, subcommand: null, options: {} };
   }
 

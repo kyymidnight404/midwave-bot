@@ -93,3 +93,10 @@ model AfkStatus {
   reason String   @default("Tidak ada alasan")
   since  DateTime @default(now())
 }
+
+model DailyCheckin {
+  userId    String   @id
+  lastDate  String
+  streak    Int      @default(1)
+  updatedAt DateTime @updatedAt
+}

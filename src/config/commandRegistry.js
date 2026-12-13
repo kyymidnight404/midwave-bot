@@ -1,4 +1,5 @@
 import { MessageFlags } from 'discord.js';
+import { execute as executeAbsen } from '../commands/absen.js';
 import { execute as executeAfk } from '../commands/afk.js';
 import { execute as executeMember } from '../commands/member.js';
 import { execute as executeAi } from '../commands/ai.js';
@@ -28,6 +29,7 @@ import { executeSocialAction } from '../utils/socialCommand.js';
  */
 export function createDefaultHandlerRegistry() {
   const registry = {
+    absen: executeAbsen,
     member: executeMember,
     afk: executeAfk,
     ai: executeAi,

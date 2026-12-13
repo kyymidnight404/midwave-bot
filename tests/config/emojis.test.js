@@ -181,6 +181,17 @@ describe('MIDWAVE Custom Application Emoji System', () => {
     assert.equal(getEmoji('error'), EMOJI_FALLBACKS.error);
     assert.equal(buildErrorEmbed('Gagal test').toJSON().title, `${EMOJI_FALLBACKS.error} Tidak Dapat Diproses`);
 
+    // Resolves live emoji ID by name when configured EMOJI_IDS entry is stale
+    const liveRefreshId = '1999999999999999999';
+    const nameMatchCollection = new Map([
+      ['1', { id: liveRefreshId, name: 'mw_refresh' }],
+    ]);
+    await validateApplicationEmojis({
+      application: { emojis: { fetch: async () => nameMatchCollection } },
+    });
+    assert.equal(getEmoji('refresh'), `<:mw_refresh:${liveRefreshId}>`);
+    assert.deepEqual(getComponentEmoji('refresh'), { id: liveRefreshId, name: 'mw_refresh' });
+
     // Failing API fetch must never crash and keeps valid cache/fallback safely
     resetEmojiValidationCache();
     const logs = [];

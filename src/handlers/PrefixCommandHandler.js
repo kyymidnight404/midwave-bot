@@ -16,6 +16,7 @@ import sayPrefixCommand, { SAY_COOLDOWN_MS } from '../prefixCommands/say.js';
 import serversPrefixCommand from '../prefixCommands/servers.js';
 import tttCenterCommand from '../commands/ttt.js';
 import twibbonPrefixCommand, { TWIBBON_COOLDOWN_MS } from '../prefixCommands/twibbon.js';
+import { ABSEN_COOLDOWN_MS } from '../services/absenService.js';
 import { AFK_COOLDOWN_MS } from '../services/afkService.js';
 import { DOWNLOAD_COOLDOWN_MS } from '../services/downloader.js';
 import { ANIME_COOLDOWN_MS } from '../services/animeService.js';
@@ -47,6 +48,7 @@ const PREFIX_EXECUTORS = new Map([
   [twibbonPrefixCommand.name, twibbonPrefixCommand],
   [feedbackPrefixCommand.name, feedbackPrefixCommand],
   [quizCenterCommand.name, quizCenterCommand],
+  ['absen', { execute: DEFAULT_HANDLER_REGISTRY.absen }],
   ['afk', { execute: DEFAULT_HANDLER_REGISTRY.afk }],
   ['ai', { execute: DEFAULT_HANDLER_REGISTRY.ai }],
   ['math', { execute: DEFAULT_HANDLER_REGISTRY.math }],
@@ -91,6 +93,7 @@ export function getRegisteredPrefixCommandNames() {
 registerPrefixCommandNames(PREFIX_EXECUTORS.keys());
 
 const COMMAND_COOLDOWNS = Object.freeze({
+  absen: ABSEN_COOLDOWN_MS,
   afk: AFK_COOLDOWN_MS,
   ai: AI_COOLDOWN_MS,
   anime: ANIME_COOLDOWN_MS,
@@ -106,6 +109,7 @@ const COMMAND_COOLDOWNS = Object.freeze({
 });
 
 const COMMANDS_REQUIRING_ATTACH_FILES = new Set([
+  'absen',
   'brat',
   'donate',
   'download',
@@ -134,7 +138,7 @@ function requiresAttachFiles(commandName, subcommand, isGameCenterChallenge = fa
   if (isGameCenterChallenge) {
     return false;
   }
-  if (commandName === 'brat' || commandName === 'donate' || commandName === 'download' || commandName === 'igf' || commandName === 'qc' || commandName === 'menu' || commandName === 'twb') {
+  if (commandName === 'absen' || commandName === 'brat' || commandName === 'donate' || commandName === 'download' || commandName === 'igf' || commandName === 'qc' || commandName === 'menu' || commandName === 'twb') {
     return true;
   }
   if (COMMANDS_REQUIRING_ATTACH_FILES.has(commandName)) {

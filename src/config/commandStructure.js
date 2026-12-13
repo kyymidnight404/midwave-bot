@@ -245,6 +245,20 @@ export const commandStructure = {
       },
     },
     {
+      name: 'absen',
+      description: 'Absen harian untuk mencatat dan menjaga streak harian kamu',
+      enabled: true,
+      type: 'standalone',
+      handler: 'absen',
+      help: {
+        category: 'general',
+        usage: 'absen',
+        prefixUsage: '{prefix}absen',
+        description: 'Absen harian untuk mencatat streak harian',
+      },
+      options: [],
+    },
+    {
       name: 'afk',
       description: 'Atur status AFK kamu beserta alasannya',
       enabled: true,
