@@ -7,7 +7,7 @@ export const ABSEN_COOLDOWN_MS = 5_000;
  * Emote untuk pesan sukses absen.
  * Mudah diganti ke custom server emoji Discord, misalnya: '<:fire_streak:123456789012345678>'
  */
-export const ABSEN_STREAK_EMOTE = '🔥';
+export const ABSEN_STREAK_EMOTE = '<:mw_fire:1581733816232444065>';
 
 const ONE_DAY_MS = 86_400_000;
 
