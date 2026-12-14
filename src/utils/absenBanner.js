@@ -11,7 +11,7 @@ export const ABSEN_ATTACHMENT_NAME = 'absen.png';
 
 const AVATAR_FETCH_TIMEOUT_MS = 5_000;
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-const FONT_FAMILY = 'DejaVu Sans';
+const FONT_FAMILY = 'Noto Sans';
 
 let fontsRegistered = false;
 
