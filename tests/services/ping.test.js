@@ -547,6 +547,8 @@ describe('Midwave Ping & Connection Diagnostics (!ping and /ping)', () => {
     const slashEmbed = slashEdits[0].embeds[0].toJSON();
     assert.equal(slashEmbed.title, 'MIDWAVE — PONG!');
     assert.equal(slashEmbed.color, COLORS.SUCCESS);
+    assert.equal(slashEmbed.thumbnail?.url, 'attachment://ping.png');
+    assert.equal(slashEdits[0].files?.[0]?.name, 'ping.png');
     assert.match(slashEmbed.footer.text, /^Uptime: .+ • Requested by Slash User$/);
     assertCompactEmbedExcludesSystemFields(slashEmbed);
     const slashBtnId = slashEdits[0].components[0].toJSON().components[0].custom_id;

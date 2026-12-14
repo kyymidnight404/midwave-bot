@@ -708,6 +708,7 @@ export function buildPingEmbed(report, { requester = null, includeThumbnail = tr
     description: descriptionLines.join('\n'),
     color: overallMeta.color,
     includeThumbnail,
+    iconName: 'ping',
     footer: formatCompactFooter(requester, report.system.uptimeMs),
     timestamp: report.checkedAt ?? true,
   });

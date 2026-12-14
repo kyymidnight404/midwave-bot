@@ -1,4 +1,4 @@
-import { AttachmentBuilder, EmbedBuilder, MessageFlags, SlashCommandBuilder } from 'discord.js';
+import { AttachmentBuilder, MessageFlags, SlashCommandBuilder } from 'discord.js';
 import {
   ABSEN_COOLDOWN_MS,
   ABSEN_STREAK_EMOTE,
@@ -6,6 +6,7 @@ import {
 } from '../services/absenService.js';
 import { prisma as defaultPrisma } from '../services/prisma.js';
 import { ABSEN_ATTACHMENT_NAME, renderAbsenBanner } from '../utils/absenBanner.js';
+import { createEmbed } from '../utils/embedFactory.js';
 import { buildErrorEmbed, buildWarningEmbed } from '../utils/embeds.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
 
@@ -101,11 +102,12 @@ export async function execute(interaction, context = {}) {
       description: `Banner absen harian ${username} (${result.streak} hari)`,
     });
 
-    const embed = new EmbedBuilder()
-      .setColor(ABSEN_EMBED_COLOR)
-      .setDescription(`${ABSEN_STREAK_EMOTE} absen berhasil dicatat!`)
-      .setImage(`attachment://${ABSEN_ATTACHMENT_NAME}`)
-      .setFooter({ text: `${username} • Streak ${result.streak} hari` });
+    const embed = createEmbed({
+      color: ABSEN_EMBED_COLOR,
+      description: `${ABSEN_STREAK_EMOTE} absen berhasil dicatat!`,
+      image: `attachment://${ABSEN_ATTACHMENT_NAME}`,
+      footer: { text: `${username} • Streak ${result.streak} hari` },
+    });
 
     await interaction.editReply({
       embeds: [embed],

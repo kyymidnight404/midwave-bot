@@ -10,7 +10,7 @@ import {
   collectPingDiagnostics,
   parsePingRefreshCustomId,
 } from '../services/pingService.js';
-import { buildErrorEmbed, getLogoFiles, hasLogoAsset } from '../utils/embeds.js';
+import { buildErrorEmbed, getIconFiles, hasIconAsset } from '../utils/embeds.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
 
 const IGNORED_DISCORD_ERROR_CODES = new Set([10008, 10062, 40060]);
@@ -42,10 +42,10 @@ async function runAndRenderDiagnostics({
     minCpuSampleWindowMs: context?.minCpuSampleWindowMs,
   });
 
-  const includeThumbnail = canAttach && hasLogoAsset();
+  const includeThumbnail = canAttach && hasIconAsset('ping');
   const embed = buildPingEmbed(report, { requester, includeThumbnail });
   const components = [buildPingComponents({ requesterId })];
-  const files = includeThumbnail && attachLogoFiles ? getLogoFiles() : undefined;
+  const files = includeThumbnail && attachLogoFiles ? getIconFiles('ping') : undefined;
 
   return { report, embed, components, files };
 }

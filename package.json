@@ -17,7 +17,7 @@
     "postinstall": "prisma generate",
     "lint": "eslint . --ext .js",
     "lint:fix": "eslint . --ext .js --fix",
-    "test": "node --test \"tests/**/*.test.js\""
+    "test": "node --test"
   },
   "keywords": [
     "discord",

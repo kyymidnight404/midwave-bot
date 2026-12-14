@@ -23,6 +23,7 @@ export const FEATURE_ICONS = Object.freeze({
   feedback: 'feedback.png',
   join: 'join.png',
   menu: 'menu.png',
+  ping: 'ping.png',
   quiz: 'quiz.png',
   rps: 'rps.png',
   tictactoe: 'tic-tac-toe.png',

@@ -76,6 +76,9 @@ cp .env.example .env
 | `DOWNLOAD_MAX_DURATION_SECONDS` | Optional | Max media duration in seconds (`0` = unlimited, default: `900`) |
 | `AUTO_DOWNLOAD_ENABLED` | Optional | Enable/disable chat Auto-Downloader for TikTok/Instagram links (`true`/`false`) |
 | `GENIUS_API_KEY` | Optional | Genius API token for metadata & official links in `/lyrics` |
+| `WEBSITE_API_URL` | Optional | Base URL of the RestArea member registry website API (`/member`) |
+| `WEBSITE_API_KEY` | Optional | API key for authenticating `/member` requests to RestArea website |
+| `RESTAREA_ADMIN_ROLE_ID` | Optional | Discord Role ID allowed to run `/member` (in addition to Administrators) |
 
 
 3. **Register Slash Commands**
@@ -232,6 +235,7 @@ Seluruh key pada `.env.example` yang didukung Midwave:
 - **Feedback**: `FEEDBACK_CHANNEL_ID`, `FEEDBACK_STAFF_ROLE_IDS`
 - **AI & Web Search**: `GEMINI_API_KEY`, `GEMINI_MODEL`, `TAVILY_API_KEY`, `WEB_SEARCH_ENABLED`, `WEB_SEARCH_MAX_RESULTS`, `WEB_SEARCH_CACHE_TTL`, `WEB_SEARCH_COOLDOWN_SECONDS`, `WEB_SEARCH_TIMEOUT_MS`
 - **Lyrics & Media Downloader**: `GENIUS_API_KEY`, `PYTHON_PATH`, `YTDLP_PATH`, `YTDLP_AUTO_DOWNLOAD`, `FFMPEG_PATH`, `DENO_PATH`, `DOWNLOAD_TEMP_DIR`, `DOWNLOAD_MAX_SIZE_MB`, `DOWNLOAD_TIMEOUT_SECONDS`, `DOWNLOAD_MAX_CONCURRENT`, `DOWNLOAD_MAX_DURATION_SECONDS`, `DOWNLOAD_COOLDOWN_SECONDS`, `AUTO_DOWNLOAD_ENABLED`
+- **RestArea Website Integration**: `WEBSITE_API_URL`, `WEBSITE_API_KEY`, `RESTAREA_ADMIN_ROLE_ID`
 
 ## Observability & Health
 
