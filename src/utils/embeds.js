@@ -34,6 +34,14 @@ export const FEATURE_ICONS = Object.freeze({
 
 let logoAvailableCache = null;
 const iconAvailableCache = new Map();
+const assetBufferCache = new Map();
+
+function readCachedAssetBuffer(filePath) {
+  if (!assetBufferCache.has(filePath)) {
+    assetBufferCache.set(filePath, fs.readFileSync(filePath));
+  }
+  return assetBufferCache.get(filePath);
+}
 
 /**
  * Checks once whether the local logo asset exists on disk.
@@ -96,7 +104,7 @@ export function getIconAttachmentUrl(iconName) {
 export function getIconFiles(iconName) {
   const info = resolveFeatureIconInfo(iconName);
   if (!info) return [];
-  return [new AttachmentBuilder(info.filePath, { name: info.filename })];
+  return [new AttachmentBuilder(readCachedAssetBuffer(info.filePath), { name: info.filename })];
 }
 
 /**
@@ -105,7 +113,7 @@ export function getIconFiles(iconName) {
  */
 export function getLogoFiles() {
   if (!hasLogoAsset()) return [];
-  return [new AttachmentBuilder(LOGO_PATH, { name: LOGO_FILENAME })];
+  return [new AttachmentBuilder(readCachedAssetBuffer(LOGO_PATH), { name: LOGO_FILENAME })];
 }
 
 /**
