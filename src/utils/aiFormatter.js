@@ -1,6 +1,7 @@
 import { COLORS } from '../config/colors.js';
 import { getEmoji } from '../config/emojis.js';
 import { createBaseEmbed } from './embeds.js';
+import { graphemeSafeIndex, segmentGraphemes, truncateGraphemes } from './unicode.js';
 
 export const DISCORD_MAX_MESSAGE_LENGTH = 2000;
 export const DISCORD_EMBED_DESCRIPTION_LIMIT = 3800;
@@ -161,7 +162,7 @@ function findSafeSplitIndex(remaining, limit) {
     return spaceIdx + 1;
   }
 
-  return limit;
+  return graphemeSafeIndex(remaining, limit);
 }
 
 /**
@@ -267,8 +268,9 @@ export function splitMarkdownSafe(rawText, maxLen = DISCORD_MAX_MESSAGE_LENGTH) 
     remaining = remaining.slice(splitIdx).replace(/^\n+/, '');
 
     if (!body && remaining.length > 0) {
-      body = remaining.slice(0, available);
-      remaining = remaining.slice(available);
+      const safeIndex = graphemeSafeIndex(remaining, available);
+      body = safeIndex > 0 ? remaining.slice(0, safeIndex) : (segmentGraphemes(remaining)[0] ?? '');
+      remaining = remaining.slice(body.length);
     }
 
     let chunk = `${prefix}${body}`;
@@ -331,7 +333,7 @@ export function formatSourcesList(sources, maxSources = 5) {
     seen.add(url);
 
     const rawTitle = typeof source?.title === 'string' && source.title.trim() ? source.title.trim() : url;
-    const safeTitle = rawTitle.replace(/[\[\]()]/g, '').slice(0, 90).trim() || url;
+    const safeTitle = truncateGraphemes(rawTitle.replace(/[\[\]()]/g, ''), 90).trim() || url;
     const line = `${lines.length + 1}. [${safeTitle}](${url})`;
     const nextLength = totalLength + (lines.length > 0 ? 1 : 0) + line.length;
 
@@ -371,11 +373,10 @@ export function buildWebSearchEmbed({
   fallbackNotice = '',
 }) {
   const isFallback = mode === 'fallback';
-  const safeDescription = collapseExcessiveNewlines(
-    formatDiscordMaskedLinks(sanitizeAiMentions(description || ''))
-  )
-    .trim()
-    .slice(0, 4096);
+  const safeDescription = truncateGraphemes(
+    collapseExcessiveNewlines(formatDiscordMaskedLinks(sanitizeAiMentions(description || ''))).trim(),
+    4096,
+  );
 
   const embed = createBaseEmbed({
     title: isFallback

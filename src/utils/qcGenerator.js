@@ -3,6 +3,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { createCanvas, GlobalFonts, Image } from '@napi-rs/canvas';
 import { PROJECT_ROOT } from './constants.js';
+import { graphemeLength, normalizeUserText } from './unicode.js';
+import { registerUnicodeFontFallbacks } from './canvasFonts.js';
 
 const require = createRequire(import.meta.url);
 
@@ -44,6 +46,7 @@ let cachedAssets = null;
 
 function ensureFontsRegistered() {
   if (fontsRegistered) return;
+  registerUnicodeFontFallbacks(GlobalFonts);
   try {
     GlobalFonts.registerFromPath(require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf'), 'DejaVu Sans');
   } catch {
@@ -53,7 +56,7 @@ function ensureFontsRegistered() {
 }
 
 function getTextFont(size) {
-  return `${size}px "DejaVu Sans", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+  return `${size}px "DejaVu Sans", "Noto Sans", "Noto Sans CJK SC", "Segoe UI", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
 }
 
 function getEmojiFont(size) {
@@ -165,7 +168,7 @@ export function validateQcText(rawText) {
     throw new Error('Teks pesan wajib diisi.');
   }
 
-  const normalized = rawText
+  const normalized = normalizeUserText(rawText)
     .replace(/\r\n?/g, '\n')
     .replace(/[\x00-\x09\x0B-\x1F\x7F]/g, '')
     .trim();
@@ -174,7 +177,7 @@ export function validateQcText(rawText) {
     throw new Error('Teks pesan tidak boleh kosong.');
   }
 
-  if (normalized.length > QC_MAX_LENGTH) {
+  if (graphemeLength(normalized) > QC_MAX_LENGTH) {
     throw new Error(`Teks pesan maksimal ${QC_MAX_LENGTH} karakter.`);
   }
 

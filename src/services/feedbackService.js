@@ -688,7 +688,7 @@ function extractReportFromMessageEmbed(existingEmbed, reportId) {
 
   const subject =
     titleRaw
-      .replace(/^(?:<a?:\w+:\d+>\s*|[^\w[]+\s*)?(?:\[FB-[A-Z0-9-]+\]\s*)+/i, '')
+      .replace(/^(?:<a?:\w+:\d+>\s*|[^\p{L}\p{N}_[]+\s*)?(?:\[FB-[A-Z0-9-]+\]\s*)+/iu, '')
       .trim() || 'Feedback Report';
   const description = existingEmbed.description ?? existingEmbed.data?.description ?? '';
   const pelaporField = getField('Pelapor');

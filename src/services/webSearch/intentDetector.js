@@ -20,7 +20,7 @@ const NEWS_TOPIC_PATTERNS = [
 ];
 
 const SPORTS_TOPIC_PATTERNS = [
-  /\b(jadwal\s+pertandingan|hasil\s+pertandingan|skor(\s+akhir)?|klasemen|timnas|liga\s+\w+|champions\s+league|premier\s+league|ucl|epl|mpl|vct|piala\s+dunia|match\s+schedule|live\s+score)\b/i,
+  /\b(jadwal\s+pertandingan|hasil\s+pertandingan|skor(\s+akhir)?|klasemen|timnas|liga\s+[\p{L}\p{N}_]+|champions\s+league|premier\s+league|ucl|epl|mpl|vct|piala\s+dunia|match\s+schedule|live\s+score)(?=$|[^\p{L}\p{N}_])/iu,
 ];
 
 const FINANCE_PRICE_PATTERNS = [

@@ -2,6 +2,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
+import { normalizeUserText, segmentGraphemes } from './unicode.js';
+import { registerUnicodeFontFallbacks } from './canvasFonts.js';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -11,15 +13,17 @@ export const ABSEN_ATTACHMENT_NAME = 'absen.png';
 
 const AVATAR_FETCH_TIMEOUT_MS = 5_000;
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-const FONT_FAMILY = 'Noto Sans';
+const FONT_FAMILY = 'DejaVu Sans';
+const FONT_STACK = '"DejaVu Sans", "Noto Sans", "Noto Sans CJK SC", "Segoe UI", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 
 let fontsRegistered = false;
 
 function ensureAbsenFontsRegistered() {
   if (fontsRegistered) return;
+  registerUnicodeFontFallbacks(GlobalFonts);
   try {
     GlobalFonts.registerFromPath(require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf'), FONT_FAMILY);
-    GlobalFonts.registerFromPath(require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf'), FONT_FAMILY);
+    GlobalFonts.registerFromPath(require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf'), `${FONT_FAMILY} Bold`);
     fontsRegistered = true;
   } catch {
     // Fallback to runtime default sans-serif if font package is unavailable
@@ -70,7 +74,7 @@ export async function fetchAvatarBuffer(avatarUrl, fetchFn = globalThis.fetch) {
 }
 
 /**
- * Truncates text by Unicode code points using `ctx.measureText()` so surrogate pairs are never split.
+ * Truncates text by grapheme cluster using `ctx.measureText()`.
  *
  * @param {import('@napi-rs/canvas').SKRSContext2D} ctx
  * @param {string} text
@@ -78,12 +82,12 @@ export async function fetchAvatarBuffer(avatarUrl, fetchFn = globalThis.fetch) {
  * @returns {string}
  */
 export function truncateAbsenUsername(ctx, text, maxWidth) {
-  const clean = String(text ?? 'User').replace(/[\r\n\t]+/g, ' ').trim() || 'User';
+  const clean = normalizeUserText(text ?? 'User').replace(/[\r\n\t]+/g, ' ').trim() || 'User';
   if (ctx.measureText(clean).width <= maxWidth) {
     return clean;
   }
 
-  const chars = Array.from(clean);
+  const chars = segmentGraphemes(clean);
   const ellipsis = '...';
   while (chars.length > 0 && ctx.measureText(`${chars.join('')}${ellipsis}`).width > maxWidth) {
     chars.pop();
@@ -104,10 +108,10 @@ function drawStreakInFireball(ctx, width, height, streak) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.font = `bold ${fontSize}px "${FONT_FAMILY}", sans-serif`;
+  ctx.font = `bold ${fontSize}px ${FONT_STACK}`;
   while (fontSize > 20 && ctx.measureText(streakText).width > maxFireWidth) {
     fontSize -= 2;
-    ctx.font = `bold ${fontSize}px "${FONT_FAMILY}", sans-serif`;
+    ctx.font = `bold ${fontSize}px ${FONT_STACK}`;
   }
 
   const centerX = width * 0.233;
@@ -156,8 +160,8 @@ function drawAvatarFallback(ctx, centerX, centerY, radius, username) {
   ctx.fillStyle = '#1E293B';
   ctx.fill();
 
-  const initial = Array.from(String(username || 'U').trim())[0]?.toUpperCase() || 'U';
-  ctx.font = `bold ${Math.round(radius * 0.85)}px "${FONT_FAMILY}", sans-serif`;
+  const initial = segmentGraphemes(normalizeUserText(username || 'U').trim())[0]?.toUpperCase() || 'U';
+  ctx.font = `bold ${Math.round(radius * 0.85)}px ${FONT_STACK}`;
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -219,7 +223,7 @@ export async function renderAbsenBanner({
   const maxTextWidth = Math.max(40, maxPillRight - textStartX - pillRightPadding);
 
   const nameFontSize = Math.round(height * 0.048);
-  ctx.font = `bold ${nameFontSize}px "${FONT_FAMILY}", sans-serif`;
+  ctx.font = `bold ${nameFontSize}px ${FONT_STACK}`;
   const displayName = truncateAbsenUsername(ctx, username, maxTextWidth);
   const measuredTextWidth = ctx.measureText(displayName).width;
 

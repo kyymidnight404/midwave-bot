@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { normalizeUserText, truncateGraphemes } from '../../utils/unicode.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -327,8 +328,8 @@ export class KnowledgeStore {
     }
 
     const category = validateCategory(input?.category);
-    const title = String(input?.title || '').trim();
-    const content = String(input?.content || '').trim();
+    const title = normalizeUserText(input?.title || '').trim();
+    const content = normalizeUserText(input?.content || '').trim();
     if (!title || !content) {
       throw new KnowledgeServiceError('INVALID_CONTENT', 'Judul dan isi knowledge tidak boleh kosong.');
     }
@@ -342,8 +343,8 @@ export class KnowledgeStore {
     const entry = {
       id,
       category,
-      title: title.slice(0, 140),
-      content: content.slice(0, 2000),
+      title: truncateGraphemes(title, 140),
+      content: truncateGraphemes(content, 2000),
       tags: normalizeTags(input?.tags),
       verificationStatus: status,
       updatedAt: new Date().toISOString(),
@@ -377,8 +378,8 @@ export class KnowledgeStore {
       throw new KnowledgeServiceError('NOT_FOUND', `Knowledge dengan ID \`${id}\` tidak ditemukan.`);
     }
 
-    const nextTitle = patch?.title !== undefined ? String(patch.title).trim() : existing.title;
-    const nextContent = patch?.content !== undefined ? String(patch.content).trim() : existing.content;
+    const nextTitle = patch?.title !== undefined ? normalizeUserText(patch.title).trim() : existing.title;
+    const nextContent = patch?.content !== undefined ? normalizeUserText(patch.content).trim() : existing.content;
     if (!nextTitle || !nextContent) {
       throw new KnowledgeServiceError('INVALID_CONTENT', 'Judul dan isi knowledge tidak boleh kosong.');
     }
@@ -388,8 +389,8 @@ export class KnowledgeStore {
     if (patch?.category !== undefined) {
       existing.category = validateCategory(patch.category);
     }
-    existing.title = nextTitle.slice(0, 140);
-    existing.content = nextContent.slice(0, 2000);
+    existing.title = truncateGraphemes(nextTitle, 140);
+    existing.content = truncateGraphemes(nextContent, 2000);
     if (patch?.tags !== undefined) {
       existing.tags = normalizeTags(patch.tags);
     }

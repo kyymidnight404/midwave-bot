@@ -2,6 +2,7 @@ import { MessageFlags } from 'discord.js';
 import { DISCORD_MAX_MESSAGE_LENGTH } from '../utils/aiFormatter.js';
 import { buildErrorEmbed } from '../utils/embeds.js';
 import { sanitizeError } from '../utils/errorSanitizer.js';
+import { graphemeLength, normalizeUserText } from '../utils/unicode.js';
 
 export const SAY_MAX_LENGTH = DISCORD_MAX_MESSAGE_LENGTH;
 export const SAY_COOLDOWN_MS = 3_000;
@@ -44,7 +45,7 @@ export function validateSayMessage(rawText, prefix = '!') {
     );
   }
 
-  const trimmed = rawText.trim();
+  const trimmed = normalizeUserText(rawText).trim();
   if (!trimmed) {
     throw new SayValidationError(
       'EMPTY_MESSAGE',
@@ -70,10 +71,11 @@ export function validateSayMessage(rawText, prefix = '!') {
     );
   }
 
-  if (trimmed.length > SAY_MAX_LENGTH) {
+  const messageLength = graphemeLength(trimmed);
+  if (messageLength > SAY_MAX_LENGTH) {
     throw new SayValidationError(
       'MESSAGE_TOO_LONG',
-      `Pesan terlalu panjang (${trimmed.length}/${SAY_MAX_LENGTH} karakter). Maksimal ${SAY_MAX_LENGTH} karakter untuk pesan Discord.`,
+      `Pesan terlalu panjang (${messageLength}/${SAY_MAX_LENGTH} karakter). Maksimal ${SAY_MAX_LENGTH} karakter untuk pesan Discord.`,
     );
   }
 

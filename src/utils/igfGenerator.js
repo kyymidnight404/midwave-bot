@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { createCanvas, GlobalFonts, loadImage, Path2D } from '@napi-rs/canvas';
+import { registerUnicodeFontFallbacks } from './canvasFonts.js';
 
 const require = createRequire(import.meta.url);
 
@@ -138,6 +139,7 @@ let fontsRegistered = false;
 
 function ensureFontsRegistered() {
   if (fontsRegistered) return;
+  registerUnicodeFontFallbacks(GlobalFonts);
   try {
     GlobalFonts.registerFromPath(require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf'), 'DejaVu Sans');
     GlobalFonts.registerFromPath(

@@ -8,6 +8,7 @@ import {
   splitMarkdownSafe,
 } from '../utils/aiFormatter.js';
 import { paginateEmbeds } from '../utils/embedFactory.js';
+import { graphemeLength } from '../utils/unicode.js';
 
 export const AI_EMBED_TOTAL_LIMIT = 6000;
 export const AI_PREVIEW_EMBED_LIMIT = 5500;
@@ -97,7 +98,7 @@ export function buildAiDeliveryPayloads({ text, responseId = Date.now(), aiResul
     return [];
   }
 
-  if (sanitizedText.length > AI_EMBED_TOTAL_LIMIT) {
+  if (graphemeLength(sanitizedText) > AI_EMBED_TOTAL_LIMIT) {
     return [
       buildLongAiResponsePayload({
         text: sanitizedText,
@@ -108,7 +109,7 @@ export function buildAiDeliveryPayloads({ text, responseId = Date.now(), aiResul
 
   const isWebMode = aiResult?.mode === 'web_search' || aiResult?.mode === 'fallback';
   if (isWebMode) {
-    if (sanitizedText.length <= DISCORD_EMBED_DESCRIPTION_LIMIT) {
+    if (graphemeLength(sanitizedText) <= DISCORD_EMBED_DESCRIPTION_LIMIT) {
       const embed = buildWebSearchEmbed({
         description: sanitizedText,
         sources: aiResult.sources,
